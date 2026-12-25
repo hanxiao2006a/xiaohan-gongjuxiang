@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>晓寒工具箱 HTML 版 v1.6.2</title>
+<title>晓寒工具箱 HTML 版 v1.6.3</title>
 <style>
 *{box-sizing:border-box}
 :root{--bg:#0f172a;--card:rgba(255,255,255,.08);--line:rgba(255,255,255,.18);--text:#f1f5f9;--muted:#94a3b8;--accent:#38bdf8}
@@ -33,7 +33,7 @@ tr.sel td{background:rgba(56,189,248,.18)}tbody tr{cursor:pointer}
 .sheet{background:#1e293b;border:1px solid var(--line);border-radius:18px;max-width:760px;width:100%;max-height:88vh;overflow:auto;padding:18px}
 .sheet h2{margin-top:0}.sheet pre{white-space:pre-wrap;word-break:break-word;font-size:13px;line-height:1.6}
 .sheet img{max-width:100%;border-radius:10px}
-/* 对称按钮网格 v1.6.2：等宽等高；余1个拉长占满整行，余2个等分整行（flex 自动均分） */
+/* 对称按钮网格 v1.6.3：等宽等高；余1个拉长占满整行，余2个等分整行（flex 自动均分） */
 .btnrow,.grid{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch}
 .btnrow .btn,.grid .btn{flex:1 1 21%;min-height:48px;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.25}
 .btnrow label{flex:1 1 21%;display:flex;flex-direction:column;gap:4px;justify-content:center}
@@ -47,7 +47,7 @@ select,input[type=text],input[type=password],input[type=number]{width:100%}.row>
 </head>
 <body>
 <div id="app">
-<h1>🧰 晓寒工具箱 <small style="font-size:13px;color:#7dd3fc">HTML 版 v1.6.2</small></h1>
+<h1>🧰 晓寒工具箱 <small style="font-size:13px;color:#7dd3fc">HTML 版 v1.6.3</small></h1>
 <div class="sub">离线单文件 · 压缩解压/加密/分卷 · 🎵MP3播放 · 🎙录音 · 📹录视频 · 🎬MP4播放。RAR / 7Z / BZ2 / XZ 请用 PC 版（HTML 端无法真实解码，不做假按钮）。</div>
 
 <div class="card"><div id="drop">📂 把文件拖到这里（可多选批量添加）<br><small>或点「添加文件 / 打开压缩包」；也可以拖入 .001/.002 分卷后点「合并分卷」</small></div></div>
@@ -68,7 +68,7 @@ select,input[type=text],input[type=password],input[type=number]{width:100%}.row>
 <button class="btn" id="btnContact">✉️ 联系作者</button>
 </div>
 <input type="file" id="fileInput" multiple hidden>
-<input type="file" id="arcInput" hidden accept=".zip,.tar,.gz,.tgz,.xhzip,.rar,.7z,.bz2,.xz">
+<input type="file" id="arcInput" hidden accept=".zip,.tar,.tar.gz,.tgz,.tar.bz2,.tbz2,.tar.xz,.txz,.gz,.xhzip,.rar,.7z,.bz2,.xz">
 </div>
 
 <div class="card">
@@ -453,7 +453,7 @@ async function doCompress(){
 }
 const PC_ONLY=/\.(rar|7z|bz2|xz|lzma|zst)$/i;
 async function openArchive(name,data){
-  if(PC_ONLY.test(name)){log("⚠️ "+name+"：RAR/7Z/BZ2/XZ 在 HTML 端无法真实解码，请用晓寒工具箱 PC 版打开（不做假解压）。");return}
+  if(PC_ONLY.test(name)){log("⚠️ "+name+"：TAR.BZ2/TAR.XZ（及 RAR/7Z）浏览器没有内置 BZ2/XZ 解码器，HTML 端无法真实解码，请用晓寒工具箱 PC 版或安卓版打开（不做假解压）。HTML 端可直接压缩/解压 TAR、TAR.GZ。");return}
   const pwd=$("pwd").value;arcEntries=[];arcNameShown=name;
   try{
     if(/\.xhzip$/i.test(name)){
@@ -475,7 +475,7 @@ async function openArchive(name,data){
     }else if(/\.gz$/i.test(name)){
       const raw=await gunzipBytes(data);const inner=name.replace(/\.gz$/i,"")||"解压文件";
       arcEntries=[{name:inner,size:raw.length,compSize:data.length,method:"GZ",getData:async()=>raw}];
-    }else{log("⚠️ 不认识的压缩格式："+name+"。HTML 端支持 ZIP/TAR/TAR.GZ/GZ/.xhzip。");return}
+    }else{log("⚠️ 不认识的压缩格式："+name+"。HTML 端支持 ZIP/TAR/TAR.GZ/GZ/.xhzip；TAR.BZ2/TAR.XZ 请用 PC/安卓版。");return}
     renderArc();
     log("📦 已打开 "+arcNameShown+"：包内 "+arcEntries.length+" 个文件，可预览或解压。");
   }catch(e){log("❌ 打开失败："+e.message)}
@@ -571,7 +571,7 @@ const SHARE_PLATFORMS=[
 ["百度网盘","https://pan.baidu.com"],["微云","https://www.weiyun.com"],["阿里云盘","https://www.alipan.com"],
 ["夸克网盘","https://pan.quark.cn"],["迅雷网盘","https://pan.xunlei.com"],["115网盘","https://115.com"]];
 $("btnShare").onclick=()=>{
-  const text="晓寒工具箱 HTML 版 v1.6.2：压缩解压/加密/分卷 + MP3播放/录音/录视频/MP4播放，单文件打开即用。作者韩晓寒 QQ：710013903";
+  const text="晓寒工具箱 HTML 版 v1.6.3：压缩解压/加密/分卷 + MP3播放/录音/录视频/MP4播放，单文件打开即用。作者韩晓寒 QQ：710013903";
   showModal("一键分享","<p style='color:#94a3b8;font-size:13px'>诚实说明：网页端各平台没有个人直接发布接口。点平台按钮会复制分享文案并打开该平台（微信/视频号需在微信内粘贴发送），粘贴即可发布，不做假直发。</p><div class='grid' id='shareGrid'></div>");
   const grid=$("shareGrid");
   for(const[name,url]of SHARE_PLATFORMS){
@@ -586,7 +586,7 @@ $("btnShare").onclick=()=>{
   grid.appendChild(bSys);
 };
 
-/* 手机同步管理 v1.6.2：控制页由 PC 版服务器提供（同局域网 http）。
+/* 手机同步管理 v1.6.3：控制页由 PC 版服务器提供（同局域网 http）。
    https 页面不能直连局域网 http 服务器，明说并跳转 PC 控制页。 */
 document.getElementById("btnPhoneSync").onclick=()=>showModal("📱 手机同步管理",
 `<div><p>先在电脑打开<b>晓寒工具箱 PC 版 → 手机同步管理 → 启动同步服务器</b>，
@@ -605,7 +605,7 @@ if(a)window.open(a.replace(/\/$/,'')+'/control','_blank')">打开控制页</butt
 document.getElementById("btnDisc").onclick=()=>showModal("DVD/CD 刻录与擦写",
 `<pre>HTML 版做不到刻录：浏览器不允许网页访问光驱硬件，这是平台限制，不是功能没做。
 
-刻录请用晓寒工具箱 PC 版 v1.6.2（Windows）：
+刻录请用晓寒工具箱 PC 版 v1.6.3（Windows）：
 · 检测光驱与盘片类型/容量
 · 刻录数据光盘（文件/文件夹）、刻录 ISO 镜像
 · 擦写可擦写盘（CD-RW/DVD-RW 等，快速/完全）
@@ -616,7 +616,7 @@ document.getElementById("btnDisc").onclick=()=>showModal("DVD/CD 刻录与擦写
 document.getElementById("btnUsb").onclick=()=>showModal("制作 U 盘启动盘",
 `<pre>HTML 版做不到写启动盘：浏览器不允许网页格式化/直写 U 盘，这是平台限制，不是功能没做。
 
-制作请用晓寒工具箱 PC 版 v1.6.2（Windows，管理员运行）：
+制作请用晓寒工具箱 PC 版 v1.6.3（Windows，管理员运行）：
 · 只列 U 盘，系统盘自动排除，防误选
 · 选 ISO（WinPE/Windows 系统镜像自动文件模式；Linux 镜像原始写入）
 · 格式化前二次确认，写入后校验
@@ -642,7 +642,7 @@ document.getElementById("btnSearch").onclick=()=>{
   <p style="color:#fbbf24">诚实说明：浏览器不允许网页打开本地文件夹定位文件，
   也读不到文件的绝对路径（如 D:\\资料\\合同.docx），这是平台限制。
   这里复制的是相对所选文件夹的完整路径，可在该文件夹里按路径逐级找到；
-  要一键打开路径（打开文件夹并选中文件）、全盘/选盘符搜索，请用 PC 版 v1.6.2。</p>
+  要一键打开路径（打开文件夹并选中文件）、全盘/选盘符搜索，请用 PC 版 v1.6.3。</p>
   <div class="row"><input type="text" id="qsKw" placeholder="关键词（文件名或文档内容）">
   <input type="text" id="qsExt" placeholder="格式如 docx,pdf（可空）"></div>
   <div class="row" style="margin-top:8px">
@@ -707,7 +707,7 @@ document.getElementById("btnSearch").onclick=()=>{
   };
 };
 
-/* ============ 影音 v1.6.2：MP3播放/录音/录视频/MP4播放（浏览器原生真功能） ============ */
+/* ============ 影音 v1.6.3：MP3播放/录音/录视频/MP4播放（浏览器原生真功能） ============ */
 function fmtClock(sec){sec=Math.max(0,Math.floor(sec||0));return String(Math.floor(sec/60)).padStart(2,"0")+":"+String(sec%60).padStart(2,"0")}
 function makePlaylist(el,listEl,nowEl,modeEl){
   const pl={items:[],index:-1,
@@ -963,7 +963,7 @@ $("fcHintInput").onchange=async e=>{
 
 /* 帮助中心（含更新内容说明、快捷键表） */
 function showHelp(){
-  showModal("帮助中心 · 晓寒工具箱 HTML 版 v1.6.2",`<pre>【更新内容说明 v1.6.2】按钮布局美化：按钮对称等宽等高网格排列，多出1个时拉长居中占满整行（与整排总宽一致的大按钮），多出2个时两按钮等分整行，手机端每行2个同规则。【v1.6.1】文件夹加密加密码提示：加密时可设提示（只写一部分/线索，不要写完整密码），解密时点「💡 提示」显示，忘密码靠提示回忆、无后门。【v1.6.0】新增手机同步管理：PC/HTML 控制页配对连接安卓/苹果受控端，管理授权文件、看屏幕（安卓可同步操作，iOS 仅查看+沙盒文件），手机端含压缩/解压缩。v1.5.0 新增影音：🎵MP3/音频播放（播放列表/顺序/单曲循环/随机/倍速）、🎙麦克风录音（浏览器真实格式保存下载，无MP3编码器明说）、📹摄像头+麦克风录视频（MP4/WebM如实标注）、🎬MP4播放（播放列表/全屏/画中画/倍速/进度）。点工具栏「影音播放/录制」。新增文件夹加密 .xhfolder（设密码加密/解密还原，⚠️忘记密码无法恢复，与 PC 版互通）。
+  showModal("帮助中心 · 晓寒工具箱 HTML 版 v1.6.3",`<pre>【更新内容说明 v1.6.3】按钮布局美化：按钮对称等宽等高网格排列，多出1个时拉长居中占满整行（与整排总宽一致的大按钮），多出2个时两按钮等分整行，手机端每行2个同规则。【v1.6.1】文件夹加密加密码提示：加密时可设提示（只写一部分/线索，不要写完整密码），解密时点「💡 提示」显示，忘密码靠提示回忆、无后门。【v1.6.0】新增手机同步管理：PC/HTML 控制页配对连接安卓/苹果受控端，管理授权文件、看屏幕（安卓可同步操作，iOS 仅查看+沙盒文件），手机端含压缩/解压缩。v1.5.0 新增影音：🎵MP3/音频播放（播放列表/顺序/单曲循环/随机/倍速）、🎙麦克风录音（浏览器真实格式保存下载，无MP3编码器明说）、📹摄像头+麦克风录视频（MP4/WebM如实标注）、🎬MP4播放（播放列表/全屏/画中画/倍速/进度）。点工具栏「影音播放/录制」。新增文件夹加密 .xhfolder（设密码加密/解密还原，⚠️忘记密码无法恢复，与 PC 版互通）。
 【v1.4.0】软件改名：晓寒压缩→晓寒工具箱。
 【v1.3.1】快速搜索按 Han 修正——只是定位文件路径：可选文件夹范围（可多次添加文件夹）、结果突出完整相对路径、可复制路径（浏览器不能打开本地文件夹定位，页面明说，一键打开路径请用 PC 版）；
 【v1.3.0】新增快速搜索（选文件夹按文件名/格式/文档内容搜，全盘索引在 PC 版）；v1.2.0 新增 U盘启动盘入口（HTML 版说明浏览器限制，引导 PC 版真制作）；v1.1.0 新增 DVD刻录/擦写入口；
@@ -987,9 +987,9 @@ F1 帮助　Esc 关闭弹窗　Ctrl+E 解压选中压缩包</pre>`);
 $("btnHelp").onclick=showHelp;
 /* 联系作者 + 开发者文档隐藏入口（三击右键 / 双指三击） */
 const DEV_DOC=`晓寒工具箱 开发者文档
-版本：HTML 版 v1.6.2（七端之一，2026-12-25 首版）
+版本：HTML 版 v1.6.3（七端之一，2026-12-25 首版）
 开发进度：
-· v1.6.2 按钮对称布局（余1整行大按钮/余2等分整行）；v1.6.1 文件夹加密密码提示；v1.5.0 影音：MP3播放列表/录音/录视频/MP4播放（全屏/倍速/进度）；v1.4.0 改名晓寒工具箱（原晓寒压缩）；v1.3.1 快速搜索定位路径修正（选文件夹范围/完整相对路径/复制路径，浏览器不能打开本地文件夹定位明说，PC 版 explorer /select 打开路径+范围自定义保存）；v1.3.0 快速搜索（选文件夹搜名/格式/内容，PC 版全盘索引）；v1.2.0 U盘启动盘入口（PC 版真制作：防系统盘/WinPE文件模式/DD原始写入/校验）；v1.1.0 DVD刻录/擦写入口。
+· v1.6.3 按钮对称布局（余1整行大按钮/余2等分整行）；v1.6.1 文件夹加密密码提示；v1.5.0 影音：MP3播放列表/录音/录视频/MP4播放（全屏/倍速/进度）；v1.4.0 改名晓寒工具箱（原晓寒压缩）；v1.3.1 快速搜索定位路径修正（选文件夹范围/完整相对路径/复制路径，浏览器不能打开本地文件夹定位明说，PC 版 explorer /select 打开路径+范围自定义保存）；v1.3.0 快速搜索（选文件夹搜名/格式/内容，PC 版全盘索引）；v1.2.0 U盘启动盘入口（PC 版真制作：防系统盘/WinPE文件模式/DD原始写入/校验）；v1.1.0 DVD刻录/擦写入口。
 · v1.0.0 ZIP(STORE/DEFLATE/ZipCrypto解压)/TAR/TAR.GZ/GZ 手写离线实现；.xhzip AES-GCM 加密容器；
   包内浏览预览、批量/拖拽、分卷切分合并、快捷键、一键分享13平台、扫码、手机端优化、水晶玻璃按钮。
 · 已知限制：RAR/7Z/BZ2/XZ 与 AES 加密 ZIP 需 PC 版；DEFLATE 依赖浏览器 CompressionStream，
