@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>晓寒工具箱 HTML 版 v1.6.0</title>
+<style>
+*{box-sizing:border-box}
+:root{--bg:#0f172a;--card:rgba(255,255,255,.08);--line:rgba(255,255,255,.18);--text:#f1f5f9;--muted:#94a3b8;--accent:#38bdf8}
+body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--text);min-height:100vh;
+background:linear-gradient(135deg,#0f172a,#1e3a5f 45%,#312e81 80%,#0f172a);background-attachment:fixed;padding:14px 14px 84px}
+h1{font-size:22px;margin:4px 0 2px}.sub{color:var(--muted);font-size:13px;margin-bottom:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px;backdrop-filter:blur(14px)}
+/* 水晶玻璃按钮（默认效果） */
+.btn{appearance:none;border:1px solid rgba(255,255,255,.45);color:#fff;cursor:pointer;min-height:44px;padding:9px 16px;border-radius:14px;font-size:15px;
+background:linear-gradient(160deg,rgba(255,255,255,.38),rgba(255,255,255,.08) 45%,rgba(56,189,248,.28));
+box-shadow:inset 0 1px 0 rgba(255,255,255,.7),inset 0 -8px 16px rgba(56,189,248,.18),0 6px 18px rgba(0,0,0,.35);backdrop-filter:blur(10px);transition:transform .12s,filter .12s}
+.btn:hover{filter:brightness(1.18)}.btn:active{transform:scale(.96)}.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.primary{background:linear-gradient(160deg,rgba(186,230,253,.75),rgba(56,189,248,.45) 50%,rgba(37,99,235,.55))}
+.btn.danger{background:linear-gradient(160deg,rgba(254,202,202,.7),rgba(248,113,113,.4) 50%,rgba(185,28,28,.5))}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+label{font-size:14px;color:var(--muted)}
+select,input[type=text],input[type=password],input[type=number]{min-height:44px;border-radius:12px;border:1px solid var(--line);background:rgba(15,23,42,.65);color:var(--text);padding:8px 12px;font-size:15px}
+#drop{border:2px dashed rgba(125,211,252,.55);border-radius:16px;padding:26px 14px;text-align:center;color:#bae6fd;font-size:16px}
+#drop.over{background:rgba(56,189,248,.18)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;word-break:break-all}
+tr.sel td{background:rgba(56,189,248,.18)}tbody tr{cursor:pointer}
+.scrollx{overflow-x:auto}
+#log{white-space:pre-wrap;font-size:13px;color:#a5f3fc;max-height:160px;overflow:auto}
+.modal{position:fixed;inset:0;background:rgba(2,6,23,.72);display:none;align-items:center;justify-content:center;z-index:50;padding:14px}
+.modal.open{display:flex}
+.sheet{background:#1e293b;border:1px solid var(--line);border-radius:18px;max-width:760px;width:100%;max-height:88vh;overflow:auto;padding:18px}
+.sheet h2{margin-top:0}.sheet pre{white-space:pre-wrap;word-break:break-word;font-size:13px;line-height:1.6}
+.sheet img{max-width:100%;border-radius:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+#bottomBar{position:fixed;left:0;right:0;bottom:0;display:none;gap:10px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:rgba(15,23,42,.85);backdrop-filter:blur(12px);z-index:40}
+#bottomBar .btn{flex:1}
+@media(max-width:720px){body{padding:10px 10px 92px}h1{font-size:19px}.btn{flex:1 1 42%}#bottomBar{display:flex}
+select,input[type=text],input[type=password],input[type=number]{width:100%}.row>*{flex:1 1 100%}.row .btn{flex:1 1 42%}}
+</style>
+</head>
+<body>
+<div id="app">
+<h1>🧰 晓寒工具箱 <small style="font-size:13px;color:#7dd3fc">HTML 版 v1.6.0</small></h1>
+<div class="sub">离线单文件 · 压缩解压/加密/分卷 · 🎵MP3播放 · 🎙录音 · 📹录视频 · 🎬MP4播放。RAR / 7Z / BZ2 / XZ 请用 PC 版（HTML 端无法真实解码，不做假按钮）。</div>
+
+<div class="card"><div id="drop">📂 把文件拖到这里（可多选批量添加）<br><small>或点「添加文件 / 打开压缩包」；也可以拖入 .001/.002 分卷后点「合并分卷」</small></div></div>
+
+<div class="card">
+<div class="row">
+<button class="btn primary" id="btnAdd">➕ 添加文件 (Ctrl+O)</button>
+<button class="btn" id="btnOpenArc">📦 打开压缩包浏览</button>
+<button class="btn" id="btnScan">📷 扫码</button>
+<button class="btn" id="btnShare">🔗 一键分享</button>
+<button class="btn" id="btnDisc">💿 DVD刻录/擦写</button>
+<button class="btn" id="btnUsb">🔌 U盘启动盘</button>
+<button class="btn" id="btnSearch">🔍 快速搜索</button>
+<button class="btn" id="btnMedia">🎵 影音播放/录制</button>
+<button class="btn" id="btnFolderCrypt">🔒 文件夹加密</button>
+<button class="btn" id="btnPhoneSync">📱 手机同步管理</button>
+<button class="btn" id="btnHelp">❓ 帮助 (F1)</button>
+<button class="btn" id="btnContact">✉️ 联系作者</button>
+</div>
+<input type="file" id="fileInput" multiple hidden>
+<input type="file" id="arcInput" hidden accept=".zip,.tar,.gz,.tgz,.xhzip,.rar,.7z,.bz2,.xz">
+</div>
+
+<div class="card">
+<div class="row">
+<label>压缩格式
+<select id="fmt">
+<option value="zip">ZIP（DEFLATE，通用）</option>
+<option value="tar">TAR（仅打包）</option>
+<option value="targz">TAR.GZ</option>
+<option value="gz">GZ（单文件）</option>
+<option value="xhzip">加密 .xhzip（AES-GCM，非标准ZIP加密）</option>
+</select></label>
+<label>压缩包名 <input type="text" id="arcName" value="晓寒工具箱包"></label>
+<label>密码（加密/解压用） <input type="password" id="pwd" placeholder="加密必填；解压加密包时填"></label>
+<label>分卷大小 MB（0=不分卷） <input type="number" id="splitMB" value="0" min="0" step="0.1"></label>
+</div>
+<div class="row" style="margin-top:10px">
+<button class="btn primary" id="btnCompress">🗜️ 开始压缩 (Ctrl+S)</button>
+<button class="btn" id="btnExtractSel">📤 解压选中压缩包</button>
+<button class="btn danger" id="btnDel">🗑️ 删除选中 (Del)</button>
+<button class="btn" id="btnClear">🧹 清空列表</button>
+<button class="btn" id="btnSplit">✂️ 切分选中文件为分卷</button>
+<button class="btn" id="btnMerge">🧩 合并分卷 (.001…)</button>
+</div>
+</div>
+
+<div class="card">
+<h3 style="margin-top:0">文件列表 <span id="fileStat" style="color:#94a3b8;font-size:13px"></span></h3>
+<div class="scrollx"><table><thead><tr><th>名称</th><th>大小</th><th>类型</th><th>操作</th></tr></thead>
+<tbody id="fileBody"><tr><td colspan="4" style="color:#94a3b8">暂无文件，先添加或拖入。</td></tr></tbody></table></div>
+</div>
+
+<div class="card" id="arcCard" style="display:none">
+<h3 style="margin-top:0">压缩包内容 <span id="arcStat" style="color:#94a3b8;font-size:13px"></span></h3>
+<div class="row" style="margin-bottom:10px">
+<button class="btn primary" id="btnExtractAll">📤 全部解压下载</button>
+<button class="btn" id="btnArcToList">➕ 全部加入文件列表</button>
+</div>
+<div class="scrollx"><table><thead><tr><th>包内路径</th><th>原始大小</th><th>压缩后</th><th>方法</th><th>操作</th></tr></thead>
+<tbody id="arcBody"></tbody></table></div>
+</div>
+
+
+<div class="card" id="mediaCard" style="display:none">
+<h3 style="margin-top:0">🎵 影音播放/录制 <span style="color:#94a3b8;font-size:13px">MP3播放 · 录音 · 录视频 · MP4播放</span></h3>
+
+<div class="row"><label>录音/录视频保存文件夹 <input type="text" id="saveDirName" readonly placeholder="未指定（默认浏览器下载）"></label>
+<button class="btn" id="btnPickSaveDir">📁 选择保存文件夹</button></div>
+<p style="color:#94a3b8;font-size:13px">选一次就记住，下次录音/录视频默认存那里（Chrome/Edge 支持直写文件夹；不支持的浏览器会走浏览器下载并明说）。</p>
+<h4>🎵 MP3 / 音频播放</h4>
+<div class="row">
+<button class="btn" id="btnAddAudio">➕ 添加音频（可多选）</button>
+<button class="btn" id="btnAudioPrev">⏮ 上一首</button>
+<button class="btn primary" id="btnAudioPlay">▶ 播放/暂停</button>
+<button class="btn" id="btnAudioNext">⏭ 下一首</button>
+<label>模式 <select id="audioMode"><option value="seq">顺序</option><option value="loop_one">单曲循环</option><option value="shuffle">随机</option></select></label>
+<label>倍速 <select id="audioSpeed"><option>0.5</option><option>0.75</option><option selected>1</option><option>1.25</option><option>1.5</option><option>2</option></select></label>
+</div>
+<input type="file" id="audioInput" multiple hidden accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac">
+<audio id="audioEl" controls style="width:100%;margin-top:8px"></audio>
+<div id="audioNow" style="color:#bae6fd;font-size:14px;margin:4px 0">未播放。支持 MP3/WAV/M4A/OGG 等（以浏览器解码能力为准）。</div>
+<div class="scrollx"><table><tbody id="audioList"></tbody></table></div>
+
+<h4>🎙 录音（麦克风）</h4>
+<div class="row">
+<button class="btn danger" id="btnRecStart">🔴 开始录音</button>
+<button class="btn" id="btnRecPause">⏸ 暂停/继续</button>
+<button class="btn primary" id="btnRecStop">⏹ 停止并保存</button>
+<span id="recTime" style="font-size:20px">00:00</span>
+</div>
+<p style="color:#94a3b8;font-size:13px">保存为浏览器真实录制格式（WebM/OGG/M4A，以浏览器为准）并可下载；浏览器没有内置 MP3 编码器，不冒充 MP3——要 MP3/WAV 用 PC 版。需 https 或本地文件打开并允许麦克风。</p>
+<audio id="recPreview" controls style="width:100%;display:none"></audio>
+<div id="recOut" class="row" style="margin-top:6px"></div>
+
+<h4>📹 录制视频（摄像头+麦克风）</h4>
+<div class="row">
+<button class="btn danger" id="btnVidRecStart">🔴 开始录制</button>
+<button class="btn primary" id="btnVidRecStop">⏹ 停止并保存</button>
+<button class="btn" id="btnCamSwitch">🔄 前/后摄像头</button>
+<span id="vidRecTime" style="font-size:20px">00:00</span>
+</div>
+<video id="camPreview" autoplay muted playsinline style="width:100%;max-height:360px;background:#000;border-radius:12px;margin-top:8px;display:none"></video>
+<p style="color:#94a3b8;font-size:13px">保存 MP4（浏览器支持时）或 WebM，页面会写明实际格式；需 https 并允许摄像头+麦克风。</p>
+<div id="vidRecOut" class="row" style="margin-top:6px"></div>
+
+<h4>🎬 MP4 / 视频播放</h4>
+<div class="row">
+<button class="btn" id="btnAddVideo">➕ 添加视频（可多选）</button>
+<button class="btn" id="btnVideoPrev">⏮ 上一个</button>
+<button class="btn" id="btnVideoNext">⏭ 下一个</button>
+<button class="btn" id="btnVideoFull">⛶ 全屏</button>
+<button class="btn" id="btnVideoPip">🖼 画中画</button>
+<label>倍速 <select id="videoSpeed"><option>0.5</option><option>0.75</option><option selected>1</option><option>1.25</option><option>1.5</option><option>2</option></select></label>
+<label>模式 <select id="videoMode"><option value="seq">顺序</option><option value="loop_one">单曲循环</option><option value="shuffle">随机</option></select></label>
+</div>
+<input type="file" id="videoInput" multiple hidden accept="video/*,.mp4,.webm,.mov,.m4v">
+<video id="videoEl" controls playsinline style="width:100%;max-height:420px;background:#000;border-radius:12px;margin-top:8px"></video>
+<div id="videoNow" style="color:#bae6fd;font-size:14px;margin:4px 0">未播放。MP4/WebM 可播；MKV/AVI 浏览器多半不支持，请用 PC 版。</div>
+<div class="scrollx"><table><tbody id="videoList"></tbody></table></div>
+</div>
+
+
+<div class="card" id="folderCryptCard" style="display:none">
+<h3 style="margin-top:0">🔒 文件夹加密 / 解密还原</h3>
+<p style="color:#fca5a5"><b>⚠️ 忘记密码无法恢复：没有后门、没有找回，密码错就解不开。请记牢密码再加密。</b></p>
+<div class="row">
+<label>密码 <input type="password" id="fcPwd" placeholder="加密/解密密码"></label>
+<label>再输一遍（加密时） <input type="password" id="fcPwd2"></label>
+</div>
+<div class="row" style="margin-top:8px">
+<button class="btn primary" id="btnFcEncrypt">🔒 选择文件夹并加密</button>
+<button class="btn" id="btnFcDecrypt">🔓 选择 .xhfolder 解密还原</button>
+</div>
+<input type="file" id="fcFolderInput" webkitdirectory multiple hidden>
+<input type="file" id="fcFileInput" accept=".xhfolder" hidden>
+<p style="color:#94a3b8;font-size:13px">加密生成 .xhfolder 文件下载保存（与 PC 版互通）；解密后逐个文件下载还原（浏览器不能直接写回原文件夹，Chrome/Edge 已选保存文件夹时直写那里并保持结构）。</p>
+</div>
+<div class="card"><h3 style="margin-top:0">状态日志</h3><div id="log">就绪。所有处理都在本机浏览器内完成，不上传任何文件。</div></div>
+</div>
+
+<div id="bottomBar">
+<button class="btn" id="btnUp">↑ 上滑</button>
+<button class="btn" id="btnDown">↓ 下滑</button>
+</div>
+
+<div class="modal" id="modal"><div class="sheet">
+<h2 id="modalTitle"></h2><div id="modalBody"></div>
+<div class="row" style="margin-top:14px"><button class="btn primary" id="modalClose">关闭 (Esc)</button></div>
+</div></div>
+
+<script>
+"use strict";
+/* ============ 纯逻辑核心（离线手写，无 CDN / 无 base64 脚本） ============ */
+const CRC_TABLE=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(bytes){let c=0xFFFFFFFF;for(let i=0;i<bytes.length;i++)c=CRC_TABLE[(c^bytes[i])&0xFF]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
+function concatBytes(parts){let len=0;for(const p of parts)len+=p.length;const out=new Uint8Array(len);let o=0;for(const p of parts){out.set(p,o);o+=p.length}return out}
+async function streamTransform(bytes,stream){const r=new Response(new Blob([bytes]).stream().pipeThrough(stream));return new Uint8Array(await r.arrayBuffer())}
+async function deflateRaw(bytes){if(typeof CompressionStream==="undefined")return null;try{return await streamTransform(bytes,new CompressionStream("deflate-raw"))}catch(e){return null}}
+async function inflateRaw(bytes){return streamTransform(bytes,new DecompressionStream("deflate-raw"))}
+async function gzipBytes(bytes){return streamTransform(bytes,new CompressionStream("gzip"))}
+async function gunzipBytes(bytes){return streamTransform(bytes,new DecompressionStream("gzip"))}
+function dosDateTime(d){d=d||new Date();const time=((d.getHours()&31)<<11)|((d.getMinutes()&63)<<5)|((Math.floor(d.getSeconds()/2))&31);
+const date=(((Math.max(1980,d.getFullYear())-1980)&127)<<9)|(((d.getMonth()+1)&15)<<5)|(d.getDate()&31);return{time,date}}
+const enc=new TextEncoder(),dec=new TextDecoder();
+
+/* ---- ZIP 写入：STORE + DEFLATE，UTF-8 文件名 ---- */
+async function zipWrite(files){ // files:[{name,data:Uint8Array}]
+  const locals=[],centrals=[];let offset=0;const{time,date}=dosDateTime();
+  for(const f of files){
+    const nameBytes=enc.encode(f.name.replace(/\\/g,"/"));
+    const crc=crc32(f.data);
+    let method=0,comp=f.data;
+    const def=await deflateRaw(f.data);
+    if(def&&def.length<f.data.length){method=8;comp=def}
+    const lh=new DataView(new ArrayBuffer(30));
+    lh.setUint32(0,0x04034b50,true);lh.setUint16(4,20,true);lh.setUint16(6,0x0800,true);
+    lh.setUint16(8,method,true);lh.setUint16(10,time,true);lh.setUint16(12,date,true);
+    lh.setUint32(14,crc,true);lh.setUint32(18,comp.length,true);lh.setUint32(22,f.data.length,true);
+    lh.setUint16(26,nameBytes.length,true);lh.setUint16(28,0,true);
+    locals.push(new Uint8Array(lh.buffer),nameBytes,comp);
+    const ch=new DataView(new ArrayBuffer(46));
+    ch.setUint32(0,0x02014b50,true);ch.setUint16(4,20,true);ch.setUint16(6,20,true);ch.setUint16(8,0x0800,true);
+    ch.setUint16(10,method,true);ch.setUint16(12,time,true);ch.setUint16(14,date,true);
+    ch.setUint32(16,crc,true);ch.setUint32(20,comp.length,true);ch.setUint32(24,f.data.length,true);
+    ch.setUint16(28,nameBytes.length,true);ch.setUint32(42,offset,true);
+    centrals.push(new Uint8Array(ch.buffer),nameBytes);
+    offset+=30+nameBytes.length+comp.length;
+  }
+  const cd=concatBytes(centrals);
+  const eo=new DataView(new ArrayBuffer(22));
+  eo.setUint32(0,0x06054b50,true);eo.setUint16(8,files.length,true);eo.setUint16(10,files.length,true);
+  eo.setUint32(12,cd.length,true);eo.setUint32(16,offset,true);
+  return concatBytes([...locals,cd,new Uint8Array(eo.buffer)]);
+}
+/* ---- 传统 ZipCrypto 解密（支持带密码的普通 ZIP 解压） ---- */
+function zipCryptoDecrypt(data,password){
+  let k0=0x12345678,k1=0x23456789,k2=0x34567890;
+  const crcUpd=(crc,b)=>(CRC_TABLE[(crc^b)&0xFF]^(crc>>>8))>>>0;
+  const upd=b=>{k0=crcUpd(k0,b);k1=(k1+(k0&0xFF))>>>0;k1=(Math.imul(k1,134775813)+1)>>>0;k2=crcUpd(k2,(k1>>>24)&0xFF)};
+  for(const b of enc.encode(password))upd(b);
+  const out=new Uint8Array(data.length);
+  for(let i=0;i<data.length;i++){const t=(k2|2)>>>0;const p=data[i]^(((Math.imul(t,t^1))>>>8)&0xFF);out[i]=p;upd(p)}
+  return out;
+}
+/* ---- ZIP 读取 ---- */
+function zipList(bytes){
+  const dv=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+  let eocd=-1;
+  for(let i=bytes.length-22;i>=Math.max(0,bytes.length-22-65536);i--){if(dv.getUint32(i,true)===0x06054b50){eocd=i;break}}
+  if(eocd<0)throw new Error("不是有效的 ZIP 文件（找不到中央目录）");
+  const count=dv.getUint16(eocd+10,true);let p=dv.getUint32(eocd+16,true);
+  const entries=[];
+  for(let n=0;n<count;n++){
+    if(dv.getUint32(p,true)!==0x02014b50)throw new Error("ZIP 中央目录损坏");
+    const flags=dv.getUint16(p+8,true),method=dv.getUint16(p+10,true);
+    const crc=dv.getUint32(p+16,true),compSize=dv.getUint32(p+20,true),size=dv.getUint32(p+24,true);
+    const nameLen=dv.getUint16(p+28,true),extraLen=dv.getUint16(p+30,true),commentLen=dv.getUint16(p+32,true);
+    const localOff=dv.getUint32(p+42,true);
+    const name=dec.decode(bytes.subarray(p+46,p+46+nameLen));
+    // 检测 AES 加密扩展字段 0x9901
+    let aes=false;let ep=p+46+nameLen;const eEnd=ep+extraLen;
+    while(ep+4<=eEnd){const tag=dv.getUint16(ep,true),sz=dv.getUint16(ep+2,true);if(tag===0x9901)aes=true;ep+=4+sz}
+    entries.push({name,size,compSize,method,crc,flags,localOff,encrypted:!!(flags&1),aes});
+    p+=46+nameLen+extraLen+commentLen;
+  }
+  return entries;
+}
+async function zipExtract(bytes,entry,password){
+  const dv=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+  const p=entry.localOff;
+  if(dv.getUint32(p,true)!==0x04034b50)throw new Error("ZIP 本地文件头损坏："+entry.name);
+  const nameLen=dv.getUint16(p+26,true),extraLen=dv.getUint16(p+28,true);
+  const start=p+30+nameLen+extraLen;
+  let comp=bytes.subarray(start,start+entry.compSize);
+  if(entry.aes)throw new Error("该文件是 WinRAR/7-Zip 的 AES 加密 ZIP，HTML 端暂不能解，请用 PC 版或改用本软件 .xhzip 加密。");
+  if(entry.encrypted){
+    if(!password)throw new Error("该 ZIP 已加密，请在「密码」框填写密码后重试。");
+    const plain=zipCryptoDecrypt(comp,password);
+    const check=(entry.flags&8)?((dv.getUint16(p+10,true)>>8)&0xFF):((entry.crc>>>24)&0xFF);
+    if(plain[11]!==check)throw new Error("密码不正确（ZipCrypto 校验失败）。");
+    comp=plain.subarray(12);
+  }
+  let data;
+  if(entry.method===0)data=new Uint8Array(comp);
+  else if(entry.method===8)data=await inflateRaw(comp);
+  else throw new Error("不支持的 ZIP 压缩方法编号 "+entry.method+"（如 bzip2/lzma，请用 PC 版）。");
+  if(data.length!==entry.size)throw new Error("解压大小不符："+entry.name);
+  if(crc32(data)!==entry.crc)throw new Error("CRC 校验失败，文件可能损坏或密码错误："+entry.name);
+  return data;
+}
+/* ---- TAR 写入/读取（ustar） ---- */
+function tarWrite(files){
+  const parts=[];
+  for(const f of files){
+    let name=f.name.replace(/\\/g,"/"),prefix="";
+    if(enc.encode(name).length>100){const i=name.lastIndexOf("/",100);if(i>0){prefix=name.slice(0,i);name=name.slice(i+1)}}
+    const h=new Uint8Array(512);
+    const put=(off,str,len)=>{h.set(enc.encode(str).subarray(0,len),off)};
+    const oct=(off,val,len)=>put(off,val.toString(8).padStart(len-1,"0")+"\0",len);
+    put(0,name,100);oct(100,0o644,8);oct(108,0,8);oct(116,0,8);oct(124,f.data.length,12);
+    oct(136,Math.floor(Date.now()/1000),12);h.fill(0x20,148,156);h[156]=0x30; // typeflag '0'
+    put(257,"ustar\0",6);put(263,"00",2);if(prefix)put(345,prefix,155);
+    let sum=0;for(const b of h)sum+=b;
+    put(148,sum.toString(8).padStart(6,"0")+"\0 ",8);
+    parts.push(h,f.data);
+    const pad=(512-(f.data.length%512))%512;if(pad)parts.push(new Uint8Array(pad));
+  }
+  parts.push(new Uint8Array(1024));
+  return concatBytes(parts);
+}
+function tarList(bytes){
+  const entries=[];let p=0;
+  const str=(off,len)=>dec.decode(bytes.subarray(off,off+len)).replace(/\0.*$/s,"").trim();
+  while(p+512<=bytes.length){
+    if(bytes.subarray(p,p+512).every(b=>b===0))break;
+    let name=str(p,100);const prefix=str(p+345,155);if(prefix)name=prefix+"/"+name;
+    const size=parseInt(str(p+124,12)||"0",8)||0;
+    const type=String.fromCharCode(bytes[p+156]||48);
+    if(type==="0"||type==="\0"||type==="")entries.push({name,size,compSize:size,method:"TAR",dataOff:p+512});
+    p+=512+Math.ceil(size/512)*512;
+  }
+  if(!entries.length)throw new Error("TAR 包内没有可识别的文件（或格式损坏）。");
+  return entries;
+}
+/* ---- .xhzip 加密容器：PBKDF2 + AES-GCM（诚实标注：非标准 ZIP 加密） ---- */
+async function xhzipEncrypt(zipBytes,password){
+  const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+  const key=await deriveKey(password,salt);
+  const ct=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv},key,zipBytes));
+  return concatBytes([enc.encode("XHZIP1\n"),salt,iv,ct]);
+}
+async function xhzipDecrypt(bytes,password){
+  if(dec.decode(bytes.subarray(0,7))!=="XHZIP1\n")throw new Error("不是 .xhzip 加密容器。");
+  const salt=bytes.subarray(7,23),iv=bytes.subarray(23,35),ct=bytes.subarray(35);
+  const key=await deriveKey(password,salt);
+  try{return new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM",iv},key,ct))}
+  catch(e){throw new Error("密码不正确或文件已损坏（AES-GCM 校验失败）。")}
+}
+async function deriveKey(password,salt){
+  const base=await crypto.subtle.importKey("raw",enc.encode(password),"PBKDF2",false,["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:100000,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+}
+/* ---- 分卷切分/合并 ---- */
+function splitBytes(bytes,chunkSize){
+  const parts=[];for(let i=0;i<bytes.length;i+=chunkSize)parts.push(bytes.subarray(i,Math.min(bytes.length,i+chunkSize)));
+  return parts.length?parts:[new Uint8Array(0)];
+}
+function escapeHtml(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+function copyPathsText(paths){return paths.join("\n")}  /* 复制路径：完整（相对）路径，多选每行一个 */
+function fmtSize(n){if(n<1024)return n+" B";if(n<1048576)return (n/1024).toFixed(1)+" KB";if(n<1073741824)return (n/1048576).toFixed(2)+" MB";return (n/1073741824).toFixed(2)+" GB"}
+if(typeof module!=="undefined"&&module.exports){module.exports={crc32,zipWrite,zipList,zipExtract,tarWrite,tarList,gzipBytes,gunzipBytes,splitBytes,concatBytes,zipCryptoDecrypt,xhzipEncrypt,xhzipDecrypt,escapeHtml,copyPathsText}}
+
+/* ============ 界面层 ============ */
+if(typeof document!=="undefined"){
+const $=id=>document.getElementById(id);
+let files=[];       // {name,size,data,type}
+let selected=-1;
+let arcEntries=[];  // {name,size,compSize,method,getData}
+let arcNameShown="";
+function log(msg){const el=$("log");el.textContent+="\n"+new Date().toLocaleTimeString()+" "+msg;el.scrollTop=el.scrollHeight}
+function download(name,data){
+  const blob=data instanceof Blob?data:new Blob([data],{type:"application/octet-stream"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+function renderFiles(){
+  const tb=$("fileBody");tb.innerHTML="";
+  if(!files.length){tb.innerHTML='<tr><td colspan="4" style="color:#94a3b8">暂无文件，先添加或拖入。</td></tr>'}
+  files.forEach((f,i)=>{
+    const tr=document.createElement("tr");if(i===selected)tr.className="sel";
+    tr.innerHTML="<td></td><td>"+fmtSize(f.size)+"</td><td></td><td></td>";
+    tr.children[0].textContent=f.name;tr.children[2].textContent=f.type||"文件";
+    const bP=document.createElement("button");bP.className="btn";bP.textContent="👁 预览";
+    bP.onclick=e=>{e.stopPropagation();preview(f.name,f.data)};
+    const bD=document.createElement("button");bD.className="btn";bD.textContent="⬇ 下载";
+    bD.onclick=e=>{e.stopPropagation();download(f.name,f.data)};
+    tr.children[3].append(bP," ",bD);
+    tr.onclick=()=>{selected=i;renderFiles()};
+    tr.ondblclick=()=>preview(f.name,f.data);
+    tb.appendChild(tr);
+  });
+  $("fileStat").textContent=files.length?("共 "+files.length+" 个，合计 "+fmtSize(files.reduce((s,f)=>s+f.size,0))):"";
+}
+async function addFileObjects(list){
+  for(const file of list){
+    const data=new Uint8Array(await file.arrayBuffer());
+    files.push({name:file.webkitRelativePath||file.name,size:data.length,data,type:file.type||"文件"});
+  }
+  if(list.length)log("已添加 "+list.length+" 个文件。");
+  renderFiles();
+}
+function preview(name,data){
+  const lower=name.toLowerCase();
+  if(/\.(png|jpe?g|gif|webp|bmp|svg)$/.test(lower)){
+    const url=URL.createObjectURL(new Blob([data]));
+    showModal("预览："+name,'<img alt="预览图">');$("modalBody").querySelector("img").src=url;return;
+  }
+  if(/\.(txt|md|json|csv|log|html?|css|js|xml|ini|ya?ml)$/.test(lower)||data.length<65536&&!data.subarray(0,512).includes(0)){
+    const pre=document.createElement("pre");pre.textContent=dec.decode(data.subarray(0,200000));
+    showModal("预览："+name,"");$("modalBody").appendChild(pre);return;
+  }
+  showModal("预览："+name,"<p>该文件是二进制格式，HTML 端不做文本预览。可点「下载」保存后用对应软件打开。大小："+fmtSize(data.length)+"</p>");
+}
+function showModal(title,html){$("modalTitle").textContent=title;$("modalBody").innerHTML=html;$("modal").classList.add("open")}
+function closeModal(){$("modal").classList.remove("open")}
+$("modalClose").onclick=closeModal;
+$("modal").addEventListener("click",e=>{if(e.target===$("modal"))closeModal()});
+
+async function maybeSplitAndDownload(name,bytes){
+  const mb=parseFloat($("splitMB").value)||0;
+  if(mb>0){
+    const parts=splitBytes(bytes,Math.max(1024,Math.floor(mb*1048576)));
+    log("按 "+mb+" MB 分卷，共 "+parts.length+" 卷，逐个下载（浏览器可能询问是否允许多文件下载）。");
+    for(let i=0;i<parts.length;i++){download(name+"."+String(i+1).padStart(3,"0"),parts[i]);await new Promise(r=>setTimeout(r,350))}
+  }else download(name,bytes);
+}
+async function doCompress(){
+  if(!files.length){log("⚠️ 请先添加文件。");return}
+  const fmt=$("fmt").value,base=($("arcName").value.trim()||"晓寒工具箱包").replace(/[\\/:*?"<>|]/g,"_");
+  const pwd=$("pwd").value;
+  try{
+    log("开始压缩（"+fmt+"，"+files.length+" 个文件）…");
+    let out,name;
+    if(fmt==="zip"){out=await zipWrite(files);name=base+".zip"}
+    else if(fmt==="tar"){out=tarWrite(files);name=base+".tar"}
+    else if(fmt==="targz"){out=await gzipBytes(tarWrite(files));name=base+".tar.gz"}
+    else if(fmt==="gz"){
+      if(files.length!==1){log("⚠️ GZ 只能压缩单个文件；多个文件请选 TAR.GZ。");return}
+      out=await gzipBytes(files[0].data);name=files[0].name+".gz";
+    }else if(fmt==="xhzip"){
+      if(!pwd){log("⚠️ 加密压缩必须先填密码。");return}
+      out=await xhzipEncrypt(await zipWrite(files),pwd);name=base+".xhzip";
+      log("说明：.xhzip 是本软件 AES-GCM 加密容器（非标准 ZIP 加密），需用晓寒工具箱解压。");
+    }
+    log("✅ 压缩完成："+name+"（"+fmtSize(out.length)+"，原始 "+fmtSize(files.reduce((s,f)=>s+f.size,0))+"）");
+    await maybeSplitAndDownload(name,out);
+  }catch(e){log("❌ 压缩失败："+e.message)}
+}
+const PC_ONLY=/\.(rar|7z|bz2|xz|lzma|zst)$/i;
+async function openArchive(name,data){
+  if(PC_ONLY.test(name)){log("⚠️ "+name+"：RAR/7Z/BZ2/XZ 在 HTML 端无法真实解码，请用晓寒工具箱 PC 版打开（不做假解压）。");return}
+  const pwd=$("pwd").value;arcEntries=[];arcNameShown=name;
+  try{
+    if(/\.xhzip$/i.test(name)){
+      if(!pwd){log("⚠️ .xhzip 加密包：请先在「密码」框填密码，再重新打开。");return}
+      data=await xhzipDecrypt(data,pwd);name=name.replace(/\.xhzip$/i,".zip");log("🔓 .xhzip 已解密，正在读取内部 ZIP…");
+    }
+    if(/\.zip$/i.test(name)||(data[0]===0x50&&data[1]===0x4B)){
+      const list=zipList(data);
+      arcEntries=list.filter(e=>!e.name.endsWith("/")).map(e=>({name:e.name,size:e.size,compSize:e.compSize,
+        method:(e.method===8?"DEFLATE":e.method===0?"STORE":"方法"+e.method)+(e.encrypted?" 🔒":""),
+        getData:()=>zipExtract(data,e,$("pwd").value)}));
+    }else if(/\.(tar\.gz|tgz)$/i.test(name)){
+      const raw=await gunzipBytes(data);
+      arcEntries=tarList(raw).map(e=>({name:e.name,size:e.size,compSize:e.compSize,method:"TAR.GZ",
+        getData:async()=>raw.subarray(e.dataOff,e.dataOff+e.size)}));
+    }else if(/\.tar$/i.test(name)){
+      arcEntries=tarList(data).map(e=>({name:e.name,size:e.size,compSize:e.compSize,method:"TAR",
+        getData:async()=>data.subarray(e.dataOff,e.dataOff+e.size)}));
+    }else if(/\.gz$/i.test(name)){
+      const raw=await gunzipBytes(data);const inner=name.replace(/\.gz$/i,"")||"解压文件";
+      arcEntries=[{name:inner,size:raw.length,compSize:data.length,method:"GZ",getData:async()=>raw}];
+    }else{log("⚠️ 不认识的压缩格式："+name+"。HTML 端支持 ZIP/TAR/TAR.GZ/GZ/.xhzip。");return}
+    renderArc();
+    log("📦 已打开 "+arcNameShown+"：包内 "+arcEntries.length+" 个文件，可预览或解压。");
+  }catch(e){log("❌ 打开失败："+e.message)}
+}
+function renderArc(){
+  $("arcCard").style.display="block";
+  $("arcStat").textContent=arcNameShown+" · "+arcEntries.length+" 个文件";
+  const tb=$("arcBody");tb.innerHTML="";
+  arcEntries.forEach(e=>{
+    const tr=document.createElement("tr");
+    tr.innerHTML="<td></td><td>"+fmtSize(e.size)+"</td><td>"+fmtSize(e.compSize)+"</td><td>"+e.method+"</td><td></td>";
+    tr.children[0].textContent=e.name;
+    const bP=document.createElement("button");bP.className="btn";bP.textContent="👁 预览";
+    bP.onclick=async()=>{try{preview(e.name,await e.getData())}catch(err){log("❌ "+err.message)}};
+    const bD=document.createElement("button");bD.className="btn";bD.textContent="📤 解压";
+    bD.onclick=async()=>{try{download(e.name.split("/").pop(),await e.getData());log("✅ 已解压 "+e.name)}catch(err){log("❌ "+err.message)}};
+    tr.children[4].append(bP," ",bD);tb.appendChild(tr);
+  });
+}
+$("btnExtractAll").onclick=async()=>{
+  for(const e of arcEntries){try{download(e.name.split("/").pop(),await e.getData());await new Promise(r=>setTimeout(r,350))}catch(err){log("❌ "+e.name+"："+err.message);return}}
+  log("✅ 全部解压下载完成（"+arcEntries.length+" 个）。");
+};
+$("btnArcToList").onclick=async()=>{
+  for(const e of arcEntries){try{const d=await e.getData();files.push({name:e.name.split("/").pop(),size:d.length,data:new Uint8Array(d),type:"解压文件"})}catch(err){log("❌ "+e.name+"："+err.message);return}}
+  renderFiles();log("✅ 包内文件已加入文件列表。");
+};
+/* 工具栏与拖拽 */
+$("btnAdd").onclick=()=>$("fileInput").click();
+$("fileInput").onchange=e=>{addFileObjects([...e.target.files]);e.target.value=""};
+$("btnOpenArc").onclick=()=>$("arcInput").click();
+$("arcInput").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(f)openArchive(f.name,new Uint8Array(await f.arrayBuffer()))};
+const drop=$("drop");
+["dragenter","dragover"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add("over")}));
+["dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove("over")}));
+drop.addEventListener("drop",async e=>{
+  const list=[...e.dataTransfer.files];
+  if(list.length===1&&/\.(zip|tar|gz|tgz|xhzip|rar|7z|bz2|xz)$/i.test(list[0].name)){
+    openArchive(list[0].name,new Uint8Array(await list[0].arrayBuffer()));
+  }else addFileObjects(list);
+});
+$("btnCompress").onclick=doCompress;
+$("btnExtractSel").onclick=()=>{if(selected<0||!files[selected]){log("⚠️ 先在文件列表点选一个压缩包。");return}openArchive(files[selected].name,files[selected].data)};
+$("btnDel").onclick=()=>{if(selected<0){log("⚠️ 先点选要删除的文件。");return}log("已删除 "+files[selected].name);files.splice(selected,1);selected=-1;renderFiles()};
+$("btnClear").onclick=()=>{files=[];selected=-1;renderFiles();log("列表已清空。")};
+$("btnSplit").onclick=async()=>{
+  if(selected<0||!files[selected]){log("⚠️ 先点选要切分的文件。");return}
+  const mb=parseFloat($("splitMB").value)||0;
+  if(mb<=0){log("⚠️ 先把「分卷大小 MB」填成大于 0（例如 10）。");return}
+  const f=files[selected],parts=splitBytes(f.data,Math.max(1024,Math.floor(mb*1048576)));
+  log("✂️ "+f.name+" 切成 "+parts.length+" 卷（.001 起），逐个下载。");
+  for(let i=0;i<parts.length;i++){download(f.name+"."+String(i+1).padStart(3,"0"),parts[i]);await new Promise(r=>setTimeout(r,350))}
+};
+$("btnMerge").onclick=()=>{
+  const parts=files.filter(f=>/\.\d{3}$/.test(f.name)).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
+  if(parts.length<2){log("⚠️ 请先添加 .001、.002… 至少两个分卷文件。");return}
+  const nums=parts.map(f=>parseInt(f.name.slice(-3),10));
+  for(let i=0;i<nums.length;i++)if(nums[i]!==i+1){log("⚠️ 分卷不连续：缺 ."+String(i+1).padStart(3,"0")+"，合并已取消。");return}
+  const out=concatBytes(parts.map(f=>f.data));
+  const name=parts[0].name.replace(/\.\d{3}$/,"");
+  download(name,out);log("🧩 已合并 "+parts.length+" 卷 → "+name+"（"+fmtSize(out.length)+"）");
+};
+/* 手机端底部滑动 */
+$("btnUp").onclick=()=>window.scrollBy({top:-innerHeight*0.8,behavior:"smooth"});
+$("btnDown").onclick=()=>window.scrollBy({top:innerHeight*0.8,behavior:"smooth"});
+/* 扫码：摄像头 BarcodeDetector 真扫，无则手动粘贴 */
+$("btnScan").onclick=async()=>{
+  const handle=text=>{
+    if(!text)return;
+    if(/^https?:\/\//i.test(text)){log("📷 扫码结果是链接，正在打开："+text);window.open(text,"_blank")}
+    else{navigator.clipboard&&navigator.clipboard.writeText(text);log("📷 扫码结果已复制："+text);showModal("扫码结果","<pre></pre>");$("modalBody").querySelector("pre").textContent=text}
+  };
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||typeof BarcodeDetector==="undefined"){
+    log("ℹ️ 当前浏览器不支持摄像头扫码（需 https + Chrome 等），改用手动粘贴。");
+    handle(prompt("粘贴二维码内容（链接或文字）：")||"");return;
+  }
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}});
+    showModal("扫码","<video autoplay playsinline style='width:100%;border-radius:10px'></video><p>把二维码对准摄像头…</p>");
+    const video=$("modalBody").querySelector("video");video.srcObject=stream;
+    const detector=new BarcodeDetector({formats:["qr_code"]});
+    const timer=setInterval(async()=>{
+      if(!$("modal").classList.contains("open")){clearInterval(timer);stream.getTracks().forEach(t=>t.stop());return}
+      try{const codes=await detector.detect(video);
+        if(codes.length){clearInterval(timer);stream.getTracks().forEach(t=>t.stop());closeModal();handle(codes[0].rawValue)}}catch(e){}
+    },400);
+  }catch(e){log("⚠️ 摄像头打开失败（"+e.message+"），改用手动粘贴。");handle(prompt("粘贴二维码内容：")||"")}
+};
+/* 一键分享：13 平台诚实标注（网页端无个人发布 API，复制文案+打开平台） */
+const SHARE_PLATFORMS=[
+["微信",""],["QQ","https://qzone.qq.com"],["今日头条","https://mp.toutiao.com"],["抖音","https://creator.douyin.com"],
+["快手","https://cp.kuaishou.com"],["视频号","https://channels.weixin.qq.com"],["小红书","https://creator.xiaohongshu.com"],
+["百度网盘","https://pan.baidu.com"],["微云","https://www.weiyun.com"],["阿里云盘","https://www.alipan.com"],
+["夸克网盘","https://pan.quark.cn"],["迅雷网盘","https://pan.xunlei.com"],["115网盘","https://115.com"]];
+$("btnShare").onclick=()=>{
+  const text="晓寒工具箱 HTML 版 v1.6.0：压缩解压/加密/分卷 + MP3播放/录音/录视频/MP4播放，单文件打开即用。作者韩晓寒 QQ：710013903";
+  showModal("一键分享","<p style='color:#94a3b8;font-size:13px'>诚实说明：网页端各平台没有个人直接发布接口。点平台按钮会复制分享文案并打开该平台（微信/视频号需在微信内粘贴发送），粘贴即可发布，不做假直发。</p><div class='grid' id='shareGrid'></div>");
+  const grid=$("shareGrid");
+  for(const[name,url]of SHARE_PLATFORMS){
+    const b=document.createElement("button");b.className="btn";b.textContent=name;
+    b.onclick=async()=>{try{await navigator.clipboard.writeText(text)}catch(e){}
+      log("🔗 已复制分享文案"+(url?"，正在打开 "+name:"，请打开微信粘贴发送"));if(url)window.open(url,"_blank")};
+    grid.appendChild(b);
+  }
+  const bSys=document.createElement("button");bSys.className="btn primary";bSys.textContent="系统分享";
+  bSys.onclick=async()=>{if(navigator.share){try{await navigator.share({title:"晓寒工具箱",text})}catch(e){}}
+    else{try{await navigator.clipboard.writeText(text);log("🔗 已复制分享文案。")}catch(e){log("⚠️ 复制失败，请手动复制："+text)}}};
+  grid.appendChild(bSys);
+};
+
+/* 手机同步管理 v1.6.0：控制页由 PC 版服务器提供（同局域网 http）。
+   https 页面不能直连局域网 http 服务器，明说并跳转 PC 控制页。 */
+document.getElementById("btnPhoneSync").onclick=()=>showModal("📱 手机同步管理",
+`<div><p>先在电脑打开<b>晓寒工具箱 PC 版 → 手机同步管理 → 启动同步服务器</b>，
+手机受控端（安卓/苹果）扫码或填地址+6位配对码、点同意连接。</p>
+<p>连接后在 PC 控制页可：浏览/传输/删除/重命名手机<b>授权范围内</b>文件、
+查看手机屏幕；安卓开启无障碍后可同步点按滑动，iOS 系统禁止操控其他 App、
+只能看屏幕与管理沙盒/授权文件。手机端另有压缩/解压缩。</p>
+<p>填 PC 显示的地址打开控制页（同一 WiFi）：</p>
+<input id="psAddr" placeholder="http://192.168.1.10:8867" style="width:90%;padding:8px">
+<button class="btn" onclick="var a=document.getElementById('psAddr').value.trim();
+if(a)window.open(a.replace(/\/$/,'')+'/control','_blank')">打开控制页</button>
+<p>注：本页是 https，浏览器禁止它直连局域网 http 服务器，所以控制页在 PC
+服务器上打开，这是浏览器安全限制，不是功能缺失。勿把端口映射到公网。</p></div>`);
+
+/* DVD刻录：浏览器无光驱访问权限，诚实说明并引导 PC 版 */
+document.getElementById("btnDisc").onclick=()=>showModal("DVD/CD 刻录与擦写",
+`<pre>HTML 版做不到刻录：浏览器不允许网页访问光驱硬件，这是平台限制，不是功能没做。
+
+刻录请用晓寒工具箱 PC 版 v1.6.0（Windows）：
+· 检测光驱与盘片类型/容量
+· 刻录数据光盘（文件/文件夹）、刻录 ISO 镜像
+· 擦写可擦写盘（CD-RW/DVD-RW 等，快速/完全）
+· 刻录后 SHA-256 校验
+下载：https://github.com/hanxiao2006a/xiaohan-gongjuxiang-pc/releases
+先在 HTML 版把文件压成压缩包/ISO，再到 PC 版刻录即可。</pre>`);
+/* U盘启动盘：浏览器不能直写 U 盘，诚实说明并引导 PC 版 */
+document.getElementById("btnUsb").onclick=()=>showModal("制作 U 盘启动盘",
+`<pre>HTML 版做不到写启动盘：浏览器不允许网页格式化/直写 U 盘，这是平台限制，不是功能没做。
+
+制作请用晓寒工具箱 PC 版 v1.6.0（Windows，管理员运行）：
+· 只列 U 盘，系统盘自动排除，防误选
+· 选 ISO（WinPE/Windows 系统镜像自动文件模式；Linux 镜像原始写入）
+· 格式化前二次确认，写入后校验
+下载：https://github.com/hanxiao2006a/xiaohan-gongjuxiang-pc/releases</pre>`);
+
+/* 快速搜索（定位文件路径，Han 修正 v1.3.1）：选文件夹范围，结果突出完整
+   相对路径，可复制路径。浏览器不能打开本地文件夹定位/读绝对路径——明说。 */
+let qsScopeFiles=[];  /* 已选范围内的文件（可多次添加文件夹累加） */
+async function copyTextHonest(text,what){
+  try{await navigator.clipboard.writeText(text);log("📋 已复制"+what+"："+text.split("\n")[0]+(text.includes("\n")?" 等":""));return true}
+  catch(e){
+    const ta=document.createElement("textarea");ta.value=text;document.body.appendChild(ta);
+    ta.select();let ok=false;try{ok=document.execCommand("copy")}catch(e2){}
+    ta.remove();
+    log(ok?"📋 已复制"+what+"。":"⚠️ 复制失败，请长按/选中路径手动复制："+text);
+    return ok;
+  }
+}
+document.getElementById("btnSearch").onclick=()=>{
+  showModal("快速搜索 — 定位文件路径",`<div>
+  <p>快速搜索只是帮你<b>定位文件在哪</b>：先选搜索范围（文件夹，可多次添加），
+  再按<b>文件名 / 格式 / 文档内容</b>搜，结果第一行就是<b>完整相对路径</b>，可一键复制。</p>
+  <p style="color:#fbbf24">诚实说明：浏览器不允许网页打开本地文件夹定位文件，
+  也读不到文件的绝对路径（如 D:\\资料\\合同.docx），这是平台限制。
+  这里复制的是相对所选文件夹的完整路径，可在该文件夹里按路径逐级找到；
+  要一键打开路径（打开文件夹并选中文件）、全盘/选盘符搜索，请用 PC 版 v1.6.0。</p>
+  <div class="row"><input type="text" id="qsKw" placeholder="关键词（文件名或文档内容）">
+  <input type="text" id="qsExt" placeholder="格式如 docx,pdf（可空）"></div>
+  <div class="row" style="margin-top:8px">
+  <button class="btn" id="qsAddFolder">📁 添加文件夹到范围</button>
+  <button class="btn" id="qsClearScope">🧹 清空范围</button>
+  <button class="btn primary" id="qsRun">🔍 在范围内搜索</button></div>
+  <div id="qsScopeInfo" style="margin-top:8px;color:#94a3b8;font-size:13px"></div>
+  <div id="qsOut" style="margin-top:10px;max-height:46vh;overflow:auto"></div></div>`);
+  const TEXT=/\.(txt|md|log|csv|json|xml|html?|ini|py|js|css|srt)$/i;
+  const scopeInfo=()=>{
+    const roots=[...new Set(qsScopeFiles.map(f=>(f.webkitRelativePath||f.name).split("/")[0]))];
+    document.getElementById("qsScopeInfo").textContent=qsScopeFiles.length
+      ?("当前范围："+roots.join("、")+"，共 "+qsScopeFiles.length+" 个文件（含子文件夹）。")
+      :"当前范围为空：先点「添加文件夹到范围」选一个文件夹。";
+  };
+  scopeInfo();
+  document.getElementById("qsAddFolder").onclick=()=>{
+    const inp=document.createElement("input"); inp.type="file"; inp.webkitdirectory=true; inp.multiple=true;
+    inp.onchange=()=>{qsScopeFiles.push(...inp.files);scopeInfo();
+      log("🔍 搜索范围已加入 "+inp.files.length+" 个文件，范围共 "+qsScopeFiles.length+" 个。")};
+    inp.click();
+  };
+  document.getElementById("qsClearScope").onclick=()=>{
+    qsScopeFiles=[];scopeInfo();document.getElementById("qsOut").innerHTML=""};
+  document.getElementById("qsRun").onclick=async()=>{
+    const out=document.getElementById("qsOut");
+    if(!qsScopeFiles.length){out.innerHTML="<p>先选搜索范围：点「添加文件夹到范围」。</p>";return}
+    const kw=document.getElementById("qsKw").value.trim().toLowerCase();
+    const exts=document.getElementById("qsExt").value.split(/[,，]/).map(e=>e.trim().toLowerCase().replace(/^\./,"")).filter(Boolean);
+    out.textContent="搜索中…";
+    const hits=[];
+    for(const f of qsScopeFiles){
+      const ext=(f.name.split(".").pop()||"").toLowerCase();
+      if(exts.length&&!exts.includes(ext)) continue;
+      let hit="",snip="";
+      if(!kw||f.name.toLowerCase().includes(kw)) hit="文件名";
+      if(kw&&TEXT.test(f.name)&&f.size<2*1024*1024){
+        const t=(await f.text()).toLowerCase(); const i=t.indexOf(kw);
+        if(i>=0){hit=hit?hit+"+内容":"内容"; snip=t.slice(Math.max(0,i-40),i+kw.length+40)}
+      }
+      if(hit) hits.push({f,hit,snip,path:f.webkitRelativePath||f.name});
+      if(hits.length>=500) break;
+    }
+    out.innerHTML=hits.length
+      ?("<p>找到 "+hits.length+" 个（路径为相对所选文件夹的完整路径）："
+        +"<button class='btn' id='qsCopyAll'>📋 复制全部路径</button></p>"
+        +hits.map((h,i)=>
+        `<div style="padding:8px;border-bottom:1px solid rgba(255,255,255,.2)">
+        <div style="font-family:monospace;font-size:15px;word-break:break-all"><b>${escapeHtml(h.path)}</b></div>
+        <small>${escapeHtml(h.f.name)} [${h.hit}] ${(h.f.size/1024).toFixed(1)}KB${h.snip?"<br>"+escapeHtml(h.snip):""}</small><br>
+        <button class="btn" data-qscopy="${i}">📋 复制路径</button>
+        <button class="btn" data-qsadd="${i}">加入文件列表</button></div>`).join(""))
+      :"<p>没找到。换个关键词、清空格式，或扩大搜索范围（再添加文件夹）试试。</p>";
+    const copyAll=document.getElementById("qsCopyAll");
+    if(copyAll) copyAll.onclick=()=>copyTextHonest(copyPathsText(hits.map(h=>h.path)),hits.length+" 个路径");
+    out.querySelectorAll("[data-qscopy]").forEach(b=>b.onclick=()=>
+      copyTextHonest(hits[+b.dataset.qscopy].path,"路径"));
+    out.querySelectorAll("[data-qsadd]").forEach(b=>b.onclick=async()=>{
+      const f=hits[+b.dataset.qsadd].f;
+      files.push({name:f.name,size:f.size,data:new Uint8Array(await f.arrayBuffer())});
+      renderFiles(); log("🔍 已加入文件列表："+(f.webkitRelativePath||f.name));});
+  };
+};
+
+/* ============ 影音 v1.6.0：MP3播放/录音/录视频/MP4播放（浏览器原生真功能） ============ */
+function fmtClock(sec){sec=Math.max(0,Math.floor(sec||0));return String(Math.floor(sec/60)).padStart(2,"0")+":"+String(sec%60).padStart(2,"0")}
+function makePlaylist(el,listEl,nowEl,modeEl){
+  const pl={items:[],index:-1,
+    add(files){for(const f of files){if(!pl.items.some(x=>x.name===f.name&&x.size===f.size))pl.items.push(f)}if(pl.index<0&&pl.items.length)pl.index=0;pl.render()},
+    render(){listEl.innerHTML=pl.items.map((f,i)=>`<tr data-i="${i}" class="${i===pl.index?"sel":""}"><td>${i===pl.index?"▶ ":""}${escapeHtml(f.name)}</td><td>${fmtSize(f.size)}</td></tr>`).join("")||'<tr><td style="color:#94a3b8">列表为空，先添加。</td></tr>';
+      listEl.querySelectorAll("tr[data-i]").forEach(tr=>tr.onclick=()=>pl.play(+tr.dataset.i))},
+    play(i){if(i<0||i>=pl.items.length)return;pl.index=i;
+      if(el._url)URL.revokeObjectURL(el._url);
+      el._url=URL.createObjectURL(pl.items[i]);el.src=el._url;
+      el.play().catch(e=>log("⚠️ 播放失败："+e.message));
+      nowEl.textContent="▶ "+pl.items[i].name;pl.render()},
+    step(d,auto){if(!pl.items.length)return;
+      if(auto&&modeEl.value==="loop_one"){pl.play(pl.index);return}
+      if(modeEl.value==="shuffle"&&pl.items.length>1){let n;do{n=Math.floor(Math.random()*pl.items.length)}while(n===pl.index);pl.play(n);return}
+      pl.play((pl.index+d+pl.items.length)%pl.items.length)}};
+  el.addEventListener("ended",()=>pl.step(1,true));
+  return pl;
+}
+$("btnMedia").onclick=()=>{const c=$("mediaCard");c.style.display=c.style.display==="none"?"block":"none";
+  if(c.style.display==="block")c.scrollIntoView({behavior:"smooth"})};
+
+/* 保存文件夹：File System Access + IndexedDB 记住句柄，下次默认存那里 */
+let saveDirHandle=null;
+function idbSaveDir(mode,value){return new Promise((res,rej)=>{
+  const req=indexedDB.open("xiaohan-gongjuxiang",1);
+  req.onupgradeneeded=()=>req.result.createObjectStore("kv");
+  req.onsuccess=()=>{const db=req.result;const tx=db.transaction("kv",mode==="get"?"readonly":"readwrite");
+    const store=tx.objectStore("kv");
+    const r=mode==="get"?store.get("saveDirHandle"):store.put(value,"saveDirHandle");
+    r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)};
+  req.onerror=()=>rej(req.error)})}
+async function restoreSaveDir(){
+  const name=localStorage.getItem("xhSaveDirName");
+  if(name)$("saveDirName").value=name+"（已记住）";
+  try{saveDirHandle=await idbSaveDir("get")}catch(e){}
+}
+restoreSaveDir();
+$("btnPickSaveDir").onclick=async()=>{
+  if(!window.showDirectoryPicker){
+    log("⚠️ 当前浏览器不支持直写文件夹（需 Chrome/Edge），录音/录视频将走浏览器下载，下载位置在浏览器设置里改。");return}
+  try{
+    saveDirHandle=await showDirectoryPicker({mode:"readwrite"});
+    await idbSaveDir("put",saveDirHandle);
+    localStorage.setItem("xhSaveDirName",saveDirHandle.name);
+    $("saveDirName").value=saveDirHandle.name+"（已记住）";
+    log("📁 已记住保存文件夹："+saveDirHandle.name+"，下次录音/录视频默认存这里。");
+  }catch(e){if(e.name!=="AbortError")log("⚠️ 选择文件夹失败："+e.message)}
+};
+async function saveRecording(name,blob){
+  if(saveDirHandle){
+    try{
+      const perm=await saveDirHandle.queryPermission({mode:"readwrite"});
+      if(perm!=="granted")await saveDirHandle.requestPermission({mode:"readwrite"});
+      const fh=await saveDirHandle.getFileHandle(name,{create:true});
+      const w=await fh.createWritable();await w.write(blob);await w.close();
+      log("✅ 已存到指定文件夹 "+saveDirHandle.name+"/"+name);
+      return true;
+    }catch(e){log("⚠️ 直写指定文件夹失败（"+e.message+"），改走浏览器下载。")}
+  }
+  download(name,blob);return false;
+}
+const audioPl=makePlaylist($("audioEl"),$("audioList"),$("audioNow"),$("audioMode"));
+$("btnAddAudio").onclick=()=>$("audioInput").click();
+$("audioInput").onchange=e=>{audioPl.add([...e.target.files]);e.target.value="";
+  log("🎵 播放列表共 "+audioPl.items.length+" 首，点列表或播放键开始。")};
+$("btnAudioPlay").onclick=()=>{const a=$("audioEl");
+  if(!a.src){if(audioPl.items.length)audioPl.play(0);else log("⚠️ 先添加音频文件。");return}
+  a.paused?a.play():a.pause()};
+$("btnAudioPrev").onclick=()=>audioPl.step(-1);
+$("btnAudioNext").onclick=()=>audioPl.step(1);
+$("audioSpeed").onchange=e=>{$("audioEl").playbackRate=parseFloat(e.target.value)};
+const videoPl=makePlaylist($("videoEl"),$("videoList"),$("videoNow"),$("videoMode"));
+$("btnAddVideo").onclick=()=>$("videoInput").click();
+$("videoInput").onchange=e=>{videoPl.add([...e.target.files]);e.target.value="";
+  log("🎬 视频列表共 "+videoPl.items.length+" 个，点列表播放，可全屏/倍速/拖进度。")};
+$("btnVideoPrev").onclick=()=>videoPl.step(-1);
+$("btnVideoNext").onclick=()=>videoPl.step(1);
+$("videoSpeed").onchange=e=>{$("videoEl").playbackRate=parseFloat(e.target.value)};
+$("btnVideoFull").onclick=()=>{const v=$("videoEl");
+  if(v.requestFullscreen)v.requestFullscreen().catch(e=>log("⚠️ 全屏失败："+e.message));
+  else if(v.webkitEnterFullscreen)v.webkitEnterFullscreen();
+  else log("⚠️ 当前浏览器不支持全屏 API。")};
+$("btnVideoPip").onclick=async()=>{const v=$("videoEl");
+  try{if(document.pictureInPictureElement)await document.exitPictureInPicture();
+      else await v.requestPictureInPicture()}
+  catch(e){log("⚠️ 画中画不可用："+e.message)}};
+/* 录音：getUserMedia + MediaRecorder，实际格式如实标注 */
+let recState=null;
+function pickMime(cands){if(typeof MediaRecorder==="undefined")return "";
+  for(const m of cands)if(MediaRecorder.isTypeSupported(m))return m;return ""}
+function extOf(mime){return mime.includes("mp4")?"mp4":mime.includes("ogg")?"ogg":
+  mime.includes("mpeg")?"mp3":"webm"}
+$("btnRecStart").onclick=async()=>{
+  if(recState){log("⚠️ 已在录音。");return}
+  if(!navigator.mediaDevices||typeof MediaRecorder==="undefined"){
+    log("⚠️ 当前浏览器不支持录音（需 https + 允许麦克风）。");return}
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    const mime=pickMime(["audio/mp4","audio/webm;codecs=opus","audio/ogg;codecs=opus","audio/webm"]);
+    const mr=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);
+    const chunks=[];mr.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+    recState={mr,stream,chunks,t0:Date.now(),paused:0,pauseAt:0,
+      timer:setInterval(()=>{if(recState)$("recTime").textContent=
+        fmtClock(((recState.pauseAt||Date.now())-recState.t0-recState.paused)/1000)},300)};
+    mr.start(500);log("🔴 录音中…格式 "+(mr.mimeType||"浏览器默认"));
+  }catch(e){log("⚠️ 麦克风打开失败："+e.message+"（检查权限/https）")}
+};
+$("btnRecPause").onclick=()=>{if(!recState)return;const mr=recState.mr;
+  if(mr.state==="recording"){mr.pause();recState.pauseAt=Date.now();log("⏸ 录音暂停")}
+  else if(mr.state==="paused"){mr.resume();recState.paused+=Date.now()-recState.pauseAt;recState.pauseAt=0;log("▶ 继续录音")}};
+$("btnRecStop").onclick=()=>{
+  if(!recState){log("⚠️ 还没开始录音。");return}
+  const st=recState;recState=null;clearInterval(st.timer);
+  st.mr.onstop=()=>{
+    st.stream.getTracks().forEach(t=>t.stop());
+    const type=st.mr.mimeType||"audio/webm";
+    const blob=new Blob(st.chunks,{type});
+    const name="晓寒录音-"+new Date().toISOString().slice(0,19).replace(/[:T]/g,"-")+"."+extOf(type);
+    const url=URL.createObjectURL(blob);
+    const prev=$("recPreview");prev.src=url;prev.style.display="block";
+    $("recOut").innerHTML="";
+    const b=document.createElement("button");b.className="btn primary";
+    b.textContent="⬇ 下载录音 "+name+"（"+fmtSize(blob.size)+"）";
+    b.onclick=()=>saveRecording(name,blob);
+    $("recOut").appendChild(b);
+    if(saveDirHandle)saveRecording(name,blob);
+    log("✅ 录音完成："+name+"（实际格式 "+type+"，浏览器无 MP3 编码器，不冒充）");
+  };
+  st.mr.stop();
+};
+/* 录视频：摄像头+麦克风 */
+let vidRecState=null,camFacing="environment";
+$("btnCamSwitch").onclick=()=>{camFacing=camFacing==="environment"?"user":"environment";
+  log("📹 摄像头切到"+(camFacing==="environment"?"后置":"前置")+"，下次开始录制生效。")};
+$("btnVidRecStart").onclick=async()=>{
+  if(vidRecState){log("⚠️ 已在录制。");return}
+  if(!navigator.mediaDevices||typeof MediaRecorder==="undefined"){
+    log("⚠️ 当前浏览器不支持录视频（需 https + 允许摄像头/麦克风）。");return}
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia(
+      {video:{facingMode:camFacing,width:{ideal:1280},height:{ideal:720}},audio:true});
+    const prev=$("camPreview");prev.srcObject=stream;prev.style.display="block";
+    const mime=pickMime(["video/mp4","video/webm;codecs=vp9,opus","video/webm"]);
+    const mr=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);
+    const chunks=[];mr.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+    vidRecState={mr,stream,chunks,t0:Date.now(),
+      timer:setInterval(()=>{if(vidRecState)$("vidRecTime").textContent=
+        fmtClock((Date.now()-vidRecState.t0)/1000)},300)};
+    mr.start(500);log("🔴 录制视频中…格式 "+(mr.mimeType||"浏览器默认"));
+  }catch(e){log("⚠️ 摄像头/麦克风打开失败："+e.message+"（检查权限/https）")}
+};
+$("btnVidRecStop").onclick=()=>{
+  if(!vidRecState){log("⚠️ 还没开始录制。");return}
+  const st=vidRecState;vidRecState=null;clearInterval(st.timer);
+  st.mr.onstop=()=>{
+    st.stream.getTracks().forEach(t=>t.stop());
+    $("camPreview").style.display="none";
+    const type=st.mr.mimeType||"video/webm";
+    const blob=new Blob(st.chunks,{type});
+    const name="晓寒录像-"+new Date().toISOString().slice(0,19).replace(/[:T]/g,"-")+"."+extOf(type);
+    $("vidRecOut").innerHTML="";
+    const b=document.createElement("button");b.className="btn primary";
+    b.textContent="⬇ 下载视频 "+name+"（"+fmtSize(blob.size)+"）";
+    b.onclick=()=>saveRecording(name,blob);
+    const b2=document.createElement("button");b2.className="btn";
+    b2.textContent="🎬 加入视频播放列表";
+    b2.onclick=()=>{videoPl.add([new File([blob],name,{type})]);
+      log("🎬 已加入播放列表："+name)};
+    $("vidRecOut").append(b,b2);
+    if(saveDirHandle)saveRecording(name,blob);
+    log("✅ 录制完成："+name+"（实际格式 "+type+"）");
+  };
+  st.mr.stop();
+};
+
+
+/* 文件夹加密 .xhfolder（与 PC 版互通：XHFOLDER1+salt+iv+AES-GCM(ZIP)） */
+$("btnFolderCrypt").onclick=()=>{const c=$("folderCryptCard");
+  c.style.display=c.style.display==="none"?"block":"none";
+  if(c.style.display==="block")c.scrollIntoView({behavior:"smooth"})};
+$("btnFcEncrypt").onclick=()=>{
+  const pwd=$("fcPwd").value;
+  if(!pwd||pwd!==$("fcPwd2").value){log("⚠️ 两次密码不一致或为空。");return}
+  if(!confirm("⚠️ 忘记密码将永远无法恢复，确定记住密码了吗？"))return;
+  $("fcFolderInput").click()};
+$("fcFolderInput").onchange=async e=>{
+  const list=[...e.target.files];e.target.value="";
+  if(!list.length)return;
+  try{
+    const files=[];
+    for(const f of list)files.push({name:f.webkitRelativePath||f.name,
+      data:new Uint8Array(await f.arrayBuffer())});
+    const zip=await zipWrite(files);
+    const salt=crypto.getRandomValues(new Uint8Array(16));
+    const iv=crypto.getRandomValues(new Uint8Array(12));
+    const key=await deriveKey($("fcPwd").value,salt);
+    const ct=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv},key,zip));
+    const out=concatBytes([enc.encode("XHFOLDER1\n"),salt,iv,ct]);
+    const root=(list[0].webkitRelativePath||"文件夹").split("/")[0];
+    download(root+".xhfolder",out);
+    log("🔒 已加密文件夹「"+root+"」"+files.length+" 个文件 → "+root+".xhfolder（忘记密码无法恢复）");
+  }catch(err){log("❌ 加密失败："+err.message)}
+};
+$("btnFcDecrypt").onclick=()=>{
+  if(!$("fcPwd").value){log("⚠️ 先填解密密码。");return}
+  $("fcFileInput").click()};
+$("fcFileInput").onchange=async e=>{
+  const f=e.target.files[0];e.target.value="";if(!f)return;
+  try{
+    const bytes=new Uint8Array(await f.arrayBuffer());
+    if(dec.decode(bytes.subarray(0,10))!=="XHFOLDER1\n")
+      throw new Error("不是 .xhfolder 加密文件（或文件损坏）。");
+    const salt=bytes.subarray(10,26),iv=bytes.subarray(26,38),ct=bytes.subarray(38);
+    const key=await deriveKey($("fcPwd").value,salt);
+    let zip;
+    try{zip=new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM",iv},key,ct))}
+    catch(_){throw new Error("密码不正确或文件已损坏。⚠️ 忘记密码无法恢复，没有后门找回。")}
+    const entries=zipList(zip).filter(en=>!en.name.endsWith("/"));
+    let done=0;
+    for(const en of entries){
+      const data=await zipExtract(zip,en,"");
+      if(saveDirHandle){
+        const parts=en.name.split("/");let dir=saveDirHandle;
+        for(const part of parts.slice(0,-1))dir=await dir.getDirectoryHandle(part,{create:true});
+        const fh=await dir.getFileHandle(parts[parts.length-1],{create:true});
+        const w=await fh.createWritable();await w.write(data);await w.close();
+      }else{download(en.name.split("/").pop(),data);
+        await new Promise(r=>setTimeout(r,350))}
+      done++;
+    }
+    log("🔓 已解密还原 "+done+" 个文件"+(saveDirHandle?"到指定保存文件夹（保持结构）":"（逐个下载）"));
+  }catch(err){log("❌ 解密失败："+err.message)}
+};
+
+/* 帮助中心（含更新内容说明、快捷键表） */
+function showHelp(){
+  showModal("帮助中心 · 晓寒工具箱 HTML 版 v1.6.0",`<pre>【更新内容说明 v1.6.0】新增手机同步管理：PC/HTML 控制页配对连接安卓/苹果受控端，管理授权文件、看屏幕（安卓可同步操作，iOS 仅查看+沙盒文件），手机端含压缩/解压缩。v1.5.0 新增影音：🎵MP3/音频播放（播放列表/顺序/单曲循环/随机/倍速）、🎙麦克风录音（浏览器真实格式保存下载，无MP3编码器明说）、📹摄像头+麦克风录视频（MP4/WebM如实标注）、🎬MP4播放（播放列表/全屏/画中画/倍速/进度）。点工具栏「影音播放/录制」。新增文件夹加密 .xhfolder（设密码加密/解密还原，⚠️忘记密码无法恢复，与 PC 版互通）。
+【v1.4.0】软件改名：晓寒压缩→晓寒工具箱。
+【v1.3.1】快速搜索按 Han 修正——只是定位文件路径：可选文件夹范围（可多次添加文件夹）、结果突出完整相对路径、可复制路径（浏览器不能打开本地文件夹定位，页面明说，一键打开路径请用 PC 版）；
+【v1.3.0】新增快速搜索（选文件夹按文件名/格式/文档内容搜，全盘索引在 PC 版）；v1.2.0 新增 U盘启动盘入口（HTML 版说明浏览器限制，引导 PC 版真制作）；v1.1.0 新增 DVD刻录/擦写入口；
+v1.0.0 首版：
+· 首版：ZIP 压缩/解压（STORE+DEFLATE，UTF-8 文件名，传统 ZipCrypto 密码包可解）
+· TAR / TAR.GZ / GZ 压缩解压；AES-GCM 加密容器 .xhzip（非标准 ZIP 加密，诚实标注）
+· 压缩包内浏览：列表/大小/方法，文本与图片预览，单个/全部解压
+· 批量添加、拖拽（拖入单个压缩包直接打开）、分卷切分 .001/.002 与连续性检查合并
+· 一键分享 13 平台（复制文案+打开平台）、扫码、手机端底部上滑/下滑
+· RAR/7Z/BZ2/XZ：HTML 端无法真实解码，请用 PC 版（不做假按钮）
+
+【怎么用】
+1. 添加文件或拖入 → 选格式 → 开始压缩，浏览器自动下载压缩包。
+2. 打开压缩包浏览 → 预览/解压；加密包先填密码框。
+3. 分卷：填分卷大小 MB 后压缩自动分卷，或选中文件点「切分」；合并先添加全部 .001… 再点「合并分卷」。
+
+【快捷键】（真实生效）
+Ctrl+O 添加文件　Ctrl+S 开始压缩　Ctrl+F 快速搜索（定位文件路径）　Del 删除选中
+F1 帮助　Esc 关闭弹窗　Ctrl+E 解压选中压缩包</pre>`);
+}
+$("btnHelp").onclick=showHelp;
+/* 联系作者 + 开发者文档隐藏入口（三击右键 / 双指三击） */
+const DEV_DOC=`晓寒工具箱 开发者文档
+版本：HTML 版 v1.6.0（七端之一，2026-12-25 首版）
+开发进度：
+· v1.6.0 影音：MP3播放列表/录音/录视频/MP4播放（全屏/倍速/进度）；v1.4.0 改名晓寒工具箱（原晓寒压缩）；v1.3.1 快速搜索定位路径修正（选文件夹范围/完整相对路径/复制路径，浏览器不能打开本地文件夹定位明说，PC 版 explorer /select 打开路径+范围自定义保存）；v1.3.0 快速搜索（选文件夹搜名/格式/内容，PC 版全盘索引）；v1.2.0 U盘启动盘入口（PC 版真制作：防系统盘/WinPE文件模式/DD原始写入/校验）；v1.1.0 DVD刻录/擦写入口。
+· v1.0.0 ZIP(STORE/DEFLATE/ZipCrypto解压)/TAR/TAR.GZ/GZ 手写离线实现；.xhzip AES-GCM 加密容器；
+  包内浏览预览、批量/拖拽、分卷切分合并、快捷键、一键分享13平台、扫码、手机端优化、水晶玻璃按钮。
+· 已知限制：RAR/7Z/BZ2/XZ 与 AES 加密 ZIP 需 PC 版；DEFLATE 依赖浏览器 CompressionStream，
+  不支持时自动降级 STORE（仍是合法 ZIP）。`;
+let rightClicks=[],twoFingerTaps=[];
+$("btnContact").addEventListener("click",async()=>{
+  try{await navigator.clipboard.writeText("710013903");log("✉️ 作者 QQ 710013903 已复制。")}catch(e){log("✉️ 作者：韩晓寒，QQ：710013903")}
+});
+$("btnContact").addEventListener("contextmenu",e=>{
+  e.preventDefault();const now=Date.now();rightClicks=rightClicks.filter(t=>now-t<1200);rightClicks.push(now);
+  if(rightClicks.length>=3){rightClicks=[];showDevDoc()}
+});
+$("btnContact").addEventListener("touchstart",e=>{
+  if(e.touches.length===2){const now=Date.now();twoFingerTaps=twoFingerTaps.filter(t=>now-t<1200);twoFingerTaps.push(now);
+    if(twoFingerTaps.length>=3){twoFingerTaps=[];showDevDoc()}}
+},{passive:true});
+function showDevDoc(){
+  showModal("开发者文档","<pre></pre><div class='row'><button class='btn' id='devTxt'>导出 TXT</button><button class='btn' id='devMd'>导出 Markdown</button><button class='btn' id='devHtml'>导出 HTML</button></div>");
+  $("modalBody").querySelector("pre").textContent=DEV_DOC;
+  $("devTxt").onclick=()=>download("晓寒工具箱-开发者文档.txt",enc.encode(DEV_DOC));
+  $("devMd").onclick=()=>download("晓寒工具箱-开发者文档.md",enc.encode("# "+DEV_DOC));
+  $("devHtml").onclick=()=>download("晓寒工具箱-开发者文档.html",enc.encode("<!DOCTYPE html><html lang='zh-CN'><meta charset='UTF-8'><title>开发者文档</title><pre>"+DEV_DOC.replace(/</g,"&lt;")+"</pre>"));
+}
+/* 快捷键（真实生效） */
+document.addEventListener("keydown",e=>{
+  if(e.key==="F1"){e.preventDefault();showHelp()}
+  else if(e.key==="Escape")closeModal();
+  else if(e.ctrlKey&&e.key.toLowerCase()==="o"){e.preventDefault();$("fileInput").click()}
+  else if(e.ctrlKey&&e.key.toLowerCase()==="s"){e.preventDefault();doCompress()}
+  else if(e.ctrlKey&&e.key.toLowerCase()==="e"){e.preventDefault();$("btnExtractSel").click()}
+  else if(e.ctrlKey&&e.key.toLowerCase()==="f"){e.preventDefault();$("btnSearch").click()}
+  else if(e.key==="Delete"&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))$("btnDel").click();
+});
+renderFiles();
+}
+</script>
+</body>
+</html>
