@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>晓寒工具箱 HTML 版 v1.6.7</title>
+<title>晓寒工具箱 HTML 版 v1.6.8</title>
 <style>
 *{box-sizing:border-box}
 :root{--bg:#0f172a;--card:rgba(255,255,255,.08);--line:rgba(255,255,255,.18);--text:#f1f5f9;--muted:#94a3b8;--accent:#38bdf8}
@@ -47,7 +47,7 @@ select,input[type=text],input[type=password],input[type=number]{width:100%}.row>
 </head>
 <body>
 <div id="app">
-<h1>🧰 晓寒工具箱 <small style="font-size:13px;color:#7dd3fc">HTML 版 v1.6.7</small></h1>
+<h1>🧰 晓寒工具箱 <small style="font-size:13px;color:#7dd3fc">HTML 版 v1.6.8</small></h1>
 <div class="sub">离线单文件 · 压缩解压/加密/分卷 · 🎵MP3播放 · 🎙录音 · 📹录视频 · 🎬MP4播放。RAR 解压请用 PC 版/安卓版，RAR 压缩受 WinRAR 版权限制（装 WinRAR 的 PC 版可调用生成，否则 ZIP/7Z 替代）；7Z/BZ2/XZ 请用 PC 版。HTML 端无法真实解码，不做假按钮。</div>
 
 <div class="card"><div id="drop">📂 把文件拖到这里（可多选批量添加）<br><small>或点「📤 文件上传/添加文件」；也可以拖入 .001/.002 分卷后点「合并分卷」</small></div></div>
@@ -191,10 +191,15 @@ select,input[type=text],input[type=password],input[type=number]{width:100%}.row>
 <button class="btn" id="btnFcHint">💡 提示</button>
 <button class="btn primary" id="btnFcUpload">📤 上传 .xhfolder 文件</button>
 <button class="btn primary" id="btnFcExport">💾 导出/保存加密文件</button>
+<button class="btn primary" id="btnFileToImg">🖼 文件转图片（加密）</button>
+<button class="btn" id="btnImgToFile">🖼 图片转文件（解密）</button>
 </div>
 <input type="file" id="fcFolderInput" webkitdirectory multiple hidden>
 <input type="file" id="fcFileInput" accept=".xhfolder" hidden>
 <input type="file" id="fcHintInput" accept=".xhfolder" hidden>
+<input type="file" id="imgFileInput" hidden>
+<input type="file" id="imgPngInput" accept=".png,image/png" hidden>
+<p style="color:#fcd34d;font-size:13px">🖼 文件转图片：文件加密后内嵌进一张 PNG 图片（可正常打开看），图片转文件填密码解密还原原文件，与 PC 版互通。<b>⚠️ 图片不能压缩、不能改尺寸、不能转 JPG/WebP、不能截图保存，发微信/QQ 要选「原图」</b>——被压缩或重新保存后内嵌数据会损坏，文件将无法转回。请原样保存、原样传输。</p>
 <p style="color:#94a3b8;font-size:13px">加密生成 .xhfolder 文件下载保存（与 PC 版互通）；解密后逐个文件下载还原（浏览器不能直接写回原文件夹，Chrome/Edge 已选保存文件夹时直写那里并保持结构）。</p>
 </div>
 <div class="card"><h3 style="margin-top:0">状态日志</h3><div id="log">就绪。所有处理都在本机浏览器内完成，不上传任何文件。</div></div>
@@ -715,7 +720,7 @@ const SHARE_PLATFORMS=[
 ["百度网盘","https://pan.baidu.com"],["微云","https://www.weiyun.com"],["阿里云盘","https://www.alipan.com"],
 ["夸克网盘","https://pan.quark.cn"],["迅雷网盘","https://pan.xunlei.com"],["115网盘","https://115.com"]];
 $("btnShare").onclick=()=>{
-  const text="晓寒工具箱 HTML 版 v1.6.7：压缩解压/加密/分卷 + MP3播放/录音/录视频/MP4播放，单文件打开即用。作者韩晓寒 QQ：710013903";
+  const text="晓寒工具箱 HTML 版 v1.6.8：压缩解压/加密/分卷 + MP3播放/录音/录视频/MP4播放，单文件打开即用。作者韩晓寒 QQ：710013903";
   showModal("一键分享","<p style='color:#94a3b8;font-size:13px'>诚实说明：网页端各平台没有个人直接发布接口。点平台按钮会复制分享文案并打开该平台（微信/视频号需在微信内粘贴发送），粘贴即可发布，不做假直发。</p><div class='grid' id='shareGrid'></div>");
   const grid=$("shareGrid");
   for(const[name,url]of SHARE_PLATFORMS){
@@ -749,7 +754,7 @@ if(a)window.open(a.replace(/\/$/,'')+'/control','_blank')">打开控制页</butt
 document.getElementById("btnDisc").onclick=()=>showModal("DVD/CD 刻录与擦写",
 `<pre>HTML 版做不到刻录：浏览器不允许网页访问光驱硬件，这是平台限制，不是功能没做。
 
-刻录请用晓寒工具箱 PC 版 v1.6.7（Windows）：
+刻录请用晓寒工具箱 PC 版 v1.6.8（Windows）：
 · 检测光驱与盘片类型/容量
 · 刻录数据光盘（文件/文件夹）、刻录 ISO 镜像
 · 擦写可擦写盘（CD-RW/DVD-RW 等，快速/完全）
@@ -760,7 +765,7 @@ document.getElementById("btnDisc").onclick=()=>showModal("DVD/CD 刻录与擦写
 document.getElementById("btnUsb").onclick=()=>showModal("制作 U 盘启动盘",
 `<pre>HTML 版做不到写启动盘：浏览器不允许网页格式化/直写 U 盘，这是平台限制，不是功能没做。
 
-制作请用晓寒工具箱 PC 版 v1.6.7（Windows，管理员运行）：
+制作请用晓寒工具箱 PC 版 v1.6.8（Windows，管理员运行）：
 · 只列 U 盘，系统盘自动排除，防误选
 · 选 ISO（WinPE/Windows 系统镜像自动文件模式；Linux 镜像原始写入）
 · 格式化前二次确认，写入后校验
@@ -786,7 +791,7 @@ document.getElementById("btnSearch").onclick=()=>{
   <p style="color:#fbbf24">诚实说明：浏览器不允许网页打开本地文件夹定位文件，
   也读不到文件的绝对路径（如 D:\\资料\\合同.docx），这是平台限制。
   这里复制的是相对所选文件夹的完整路径，可在该文件夹里按路径逐级找到；
-  要一键打开路径（打开文件夹并选中文件）、全盘/选盘符搜索，请用 PC 版 v1.6.7。</p>
+  要一键打开路径（打开文件夹并选中文件）、全盘/选盘符搜索，请用 PC 版 v1.6.8。</p>
   <div class="row"><input type="text" id="qsKw" placeholder="关键词（文件名或文档内容）">
   <input type="text" id="qsExt" placeholder="格式如 docx,pdf（可空）"></div>
   <div class="row" style="margin-top:8px">
@@ -1113,9 +1118,106 @@ $("fcHintInput").onchange=async e=>{
   }else alert("不是 .xhfolder 加密文件（或文件损坏）。");
 };
 
+
+/* 文件转图片 v1.6.8：加密内嵌 PNG 自定义块 xhFd（与 PC 版互通） */
+function pngChunk(type,data){
+  const out=new Uint8Array(12+data.length);const dv=new DataView(out.buffer);
+  dv.setUint32(0,data.length);out.set(enc.encode(type),4);out.set(data,8);
+  dv.setUint32(8+data.length,crc32(concatBytes([enc.encode(type),data])));
+  return out;
+}
+async function makeBasePng(){
+  const c=document.createElement("canvas");c.width=512;c.height=512;
+  const x=c.getContext("2d");const g=x.createLinearGradient(0,0,512,512);
+  g.addColorStop(0,"#0f2a4a");g.addColorStop(.55,"#155e8a");g.addColorStop(1,"#312e81");
+  x.fillStyle=g;x.fillRect(0,0,512,512);
+  x.strokeStyle="#7dd3fc";x.lineWidth=8;x.strokeRect(28,28,456,456);
+  x.fillStyle="#fff";x.textAlign="center";
+  x.font="bold 92px sans-serif";x.fillText("🧰",256,215);
+  x.font="bold 40px sans-serif";x.fillText("晓寒工具箱",256,300);
+  x.font="26px sans-serif";x.fillStyle="#bae6fd";
+  x.fillText("加密文件图片",256,355);
+  x.font="21px sans-serif";x.fillStyle="#fcd34d";
+  x.fillText("请勿压缩 / 改尺寸 / 转格式",256,415);
+  x.fillText("用「图片转文件」+ 密码还原",256,452);
+  const blob=await new Promise(r=>c.toBlob(r,"image/png"));
+  return new Uint8Array(await blob.arrayBuffer());
+}
+function pngEmbed(png,payload){
+  /* 插入到 IEND 之前（最后 12 字节） */
+  return concatBytes([png.subarray(0,png.length-12),pngChunk("xhFd",payload),png.subarray(png.length-12)]);
+}
+function pngExtract(bytes){
+  const sig=[137,80,78,71,13,10,26,10];
+  for(let i=0;i<8;i++)if(bytes[i]!==sig[i])
+    throw new Error("不是 PNG 图片。文件转图片生成的必须是原样 PNG，转成 JPG/WebP 后数据就没了。");
+  let pos=8;const dv=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+  while(pos+8<=bytes.length){
+    const len=dv.getUint32(pos),type=dec.decode(bytes.subarray(pos+4,pos+8));
+    const data=bytes.subarray(pos+8,pos+8+len);
+    if(data.length<len)break;
+    if(type==="xhFd"){
+      if(crc32(concatBytes([enc.encode(type),data]))!==dv.getUint32(pos+8+len))
+        throw new Error("图片内嵌数据校验失败，图片可能被压缩/改尺寸/重新保存过，已损坏无法转回。");
+      return data;
+    }
+    if(type==="IEND")break;
+    pos+=12+len;
+  }
+  throw new Error("这张图片里没有内嵌的加密文件。可能被压缩、改尺寸、转格式或截图保存过——那样数据会被去掉，无法转回。请用当初生成的那张原图 PNG。");
+}
+function parseImgPayload(payload){
+  if(dec.decode(payload.subarray(0,7))!=="XHIMG1\n")throw new Error("内嵌数据格式不对（或图片已损坏）。");
+  let off=7;const hl=(payload[off]<<8)|payload[off+1];off+=2;
+  const hint=dec.decode(payload.subarray(off,off+hl));off+=hl;
+  const nl=(payload[off]<<8)|payload[off+1];off+=2;
+  const name=dec.decode(payload.subarray(off,off+nl));off+=nl;
+  return {hint,name,salt:payload.subarray(off,off+16),iv:payload.subarray(off+16,off+28),ct:payload.subarray(off+28)};
+}
+$("btnFileToImg").onclick=()=>{
+  const pwd=$("fcPwd").value;
+  if(!pwd||pwd!==$("fcPwd2").value){log("⚠️ 两次密码不一致或为空。");return}
+  if($("fcHint").value.trim()&&$("fcHint").value.includes(pwd)){log("⚠️ 密码提示不能包含完整密码！只写一部分/线索。");return}
+  if(!confirm("文件将加密后内嵌进一张 PNG 图片。\n\n⚠️ 图片不能压缩、不能改尺寸、不能转 JPG/WebP、不能截图保存，发微信/QQ 要选「原图」，否则数据损坏无法转回。\n\n⚠️ 忘记密码将永远无法恢复，确定记住密码了吗？"))return;
+  $("imgFileInput").click()};
+$("imgFileInput").onchange=async e=>{
+  const f=e.target.files[0];e.target.value="";if(!f)return;
+  try{
+    const data=new Uint8Array(await f.arrayBuffer());
+    const salt=crypto.getRandomValues(new Uint8Array(16));
+    const iv=crypto.getRandomValues(new Uint8Array(12));
+    const key=await deriveKey($("fcPwd").value,salt);
+    const ct=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv},key,data));
+    const hb=enc.encode($("fcHint").value.trim()),nb=enc.encode(f.name);
+    const payload=concatBytes([enc.encode("XHIMG1\n"),
+      new Uint8Array([hb.length>>8,hb.length&255]),hb,
+      new Uint8Array([nb.length>>8,nb.length&255]),nb,salt,iv,ct]);
+    const png=pngEmbed(await makeBasePng(),payload);
+    download(f.name+".png",png);
+    log("🖼 已生成图片："+f.name+".png（加密内嵌「"+f.name+"」）。⚠️ 原样保存传输，勿压缩/改尺寸/转格式，发微信/QQ 选原图。");
+  }catch(err){log("❌ 文件转图片失败："+err.message)}
+};
+$("btnImgToFile").onclick=()=>$("imgPngInput").click();
+$("imgPngInput").onchange=async e=>{
+  const f=e.target.files[0];e.target.value="";if(!f)return;
+  try{
+    const info=parseImgPayload(pngExtract(new Uint8Array(await f.arrayBuffer())));
+    if(!$("fcPwd").value){
+      alert("图片内嵌文件："+info.name+(info.hint?("\n💡 密码提示："+info.hint):"")+"\n\n先填解密密码，再点「图片转文件」选这张图片。");
+      log("🖼 图片内嵌文件："+info.name+"，填密码后重新选择图片解密。");return;
+    }
+    const key=await deriveKey($("fcPwd").value,info.salt);
+    let plain;
+    try{plain=new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM",iv:info.iv},key,info.ct))}
+    catch(_){throw new Error("密码不正确或图片数据已损坏。⚠️ 忘记密码无法恢复，没有后门找回。")}
+    download(info.name.split(/[\\/]/).pop(),plain);
+    log("🖼 已从图片解密还原文件："+info.name);
+  }catch(err){log("❌ 图片转文件失败："+err.message)}
+};
+
 /* 帮助中心（含更新内容说明、快捷键表） */
 function showHelp(){
-  showModal("帮助中心 · 晓寒工具箱 HTML 版 v1.6.7",`<pre>【更新内容说明 v1.6.7】加密区增加「💾 导出/保存加密文件」按钮：加密/压缩完成后一键导出保存到指定位置（Chrome/Edge 选位置，其他浏览器下载保存），文件夹加密区同样有此按钮，按钮等分对称。【v1.6.6】增加文件上传按钮：主界面「📤 文件上传/添加文件」明显入口；密码区（压缩加密/解密）增加「上传文件（加密用）/上传压缩包（解密用）」；文件夹加密区增加「上传 .xhfolder 文件」。按钮等分对称（主工具栏12钮、压缩操作8钮4+4、文件夹加密4钮）。【v1.6.5】RAR 支持：PC 解压含分卷/加密，压缩受 WinRAR 版权限制（装 WinRAR 可调用生成，否则 ZIP/7Z 替代），安卓可解 RAR，HTML 明说不能解 RAR 请用 PC/安卓版。按钮布局美化：按钮对称等宽等高网格排列，多出1个时拉长居中占满整行（与整排总宽一致的大按钮），多出2个时两按钮等分整行，手机端每行2个同规则。【v1.6.1】文件夹加密加密码提示：加密时可设提示（只写一部分/线索，不要写完整密码），解密时点「💡 提示」显示，忘密码靠提示回忆、无后门。【v1.6.0】新增手机同步管理：PC/HTML 控制页配对连接安卓/苹果受控端，管理授权文件、看屏幕（安卓可同步操作，iOS 仅查看+沙盒文件），手机端含压缩/解压缩。v1.5.0 新增影音：🎵MP3/音频播放（播放列表/顺序/单曲循环/随机/倍速）、🎙麦克风录音（浏览器真实格式保存下载，无MP3编码器明说）、📹摄像头+麦克风录视频（MP4/WebM如实标注）、🎬MP4播放（播放列表/全屏/画中画/倍速/进度）。点工具栏「影音播放/录制」。新增文件夹加密 .xhfolder（设密码加密/解密还原，⚠️忘记密码无法恢复，与 PC 版互通）。
+  showModal("帮助中心 · 晓寒工具箱 HTML 版 v1.6.8",`<pre>【更新内容说明 v1.6.8】加密区增加文件转图片：文件加密后内嵌进 PNG 图片（可打开看），图片转文件填密码解密还原，与 PC 版互通。⚠️ 图片不能压缩/改尺寸/转 JPG·WebP/截图保存，发微信/QQ 选原图，否则内嵌数据损坏无法转回。【v1.6.7】加密区增加「💾 导出/保存加密文件」按钮：加密/压缩完成后一键导出保存到指定位置（Chrome/Edge 选位置，其他浏览器下载保存），文件夹加密区同样有此按钮，按钮等分对称。【v1.6.6】增加文件上传按钮：主界面「📤 文件上传/添加文件」明显入口；密码区（压缩加密/解密）增加「上传文件（加密用）/上传压缩包（解密用）」；文件夹加密区增加「上传 .xhfolder 文件」。按钮等分对称（主工具栏12钮、压缩操作8钮4+4、文件夹加密4钮）。【v1.6.5】RAR 支持：PC 解压含分卷/加密，压缩受 WinRAR 版权限制（装 WinRAR 可调用生成，否则 ZIP/7Z 替代），安卓可解 RAR，HTML 明说不能解 RAR 请用 PC/安卓版。按钮布局美化：按钮对称等宽等高网格排列，多出1个时拉长居中占满整行（与整排总宽一致的大按钮），多出2个时两按钮等分整行，手机端每行2个同规则。【v1.6.1】文件夹加密加密码提示：加密时可设提示（只写一部分/线索，不要写完整密码），解密时点「💡 提示」显示，忘密码靠提示回忆、无后门。【v1.6.0】新增手机同步管理：PC/HTML 控制页配对连接安卓/苹果受控端，管理授权文件、看屏幕（安卓可同步操作，iOS 仅查看+沙盒文件），手机端含压缩/解压缩。v1.5.0 新增影音：🎵MP3/音频播放（播放列表/顺序/单曲循环/随机/倍速）、🎙麦克风录音（浏览器真实格式保存下载，无MP3编码器明说）、📹摄像头+麦克风录视频（MP4/WebM如实标注）、🎬MP4播放（播放列表/全屏/画中画/倍速/进度）。点工具栏「影音播放/录制」。新增文件夹加密 .xhfolder（设密码加密/解密还原，⚠️忘记密码无法恢复，与 PC 版互通）。
 【v1.4.0】软件改名：晓寒压缩→晓寒工具箱。
 【v1.3.1】快速搜索按 Han 修正——只是定位文件路径：可选文件夹范围（可多次添加文件夹）、结果突出完整相对路径、可复制路径（浏览器不能打开本地文件夹定位，页面明说，一键打开路径请用 PC 版）；
 【v1.3.0】新增快速搜索（选文件夹按文件名/格式/文档内容搜，全盘索引在 PC 版）；v1.2.0 新增 U盘启动盘入口（HTML 版说明浏览器限制，引导 PC 版真制作）；v1.1.0 新增 DVD刻录/擦写入口；
@@ -1139,7 +1241,7 @@ F1 帮助　Esc 关闭弹窗　Ctrl+E 解压选中压缩包</pre>`);
 $("btnHelp").onclick=showHelp;
 /* 联系作者 + 开发者文档隐藏入口（三击右键 / 双指三击） */
 const DEV_DOC=`晓寒工具箱 开发者文档
-版本：HTML 版 v1.6.7（七端之一，2026-12-25 首版）
+版本：HTML 版 v1.6.8（七端之一，2026-12-25 首版）
 开发进度：
 · v1.6.5 按钮对称布局（余1整行大按钮/余2等分整行）；v1.6.1 文件夹加密密码提示；v1.5.0 影音：MP3播放列表/录音/录视频/MP4播放（全屏/倍速/进度）；v1.4.0 改名晓寒工具箱（原晓寒压缩）；v1.3.1 快速搜索定位路径修正（选文件夹范围/完整相对路径/复制路径，浏览器不能打开本地文件夹定位明说，PC 版 explorer /select 打开路径+范围自定义保存）；v1.3.0 快速搜索（选文件夹搜名/格式/内容，PC 版全盘索引）；v1.2.0 U盘启动盘入口（PC 版真制作：防系统盘/WinPE文件模式/DD原始写入/校验）；v1.1.0 DVD刻录/擦写入口。
 · v1.0.0 ZIP(STORE/DEFLATE/ZipCrypto解压)/TAR/TAR.GZ/GZ 手写离线实现；.xhzip AES-GCM 加密容器；
