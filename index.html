@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>晓寒工具箱 HTML 版 v1.6.4</title>
+<title>晓寒工具箱 HTML 版 v1.6.5</title>
 <style>
 *{box-sizing:border-box}
 :root{--bg:#0f172a;--card:rgba(255,255,255,.08);--line:rgba(255,255,255,.18);--text:#f1f5f9;--muted:#94a3b8;--accent:#38bdf8}
@@ -33,7 +33,7 @@ tr.sel td{background:rgba(56,189,248,.18)}tbody tr{cursor:pointer}
 .sheet{background:#1e293b;border:1px solid var(--line);border-radius:18px;max-width:760px;width:100%;max-height:88vh;overflow:auto;padding:18px}
 .sheet h2{margin-top:0}.sheet pre{white-space:pre-wrap;word-break:break-word;font-size:13px;line-height:1.6}
 .sheet img{max-width:100%;border-radius:10px}
-/* 对称按钮网格 v1.6.4：等宽等高；余1个拉长占满整行，余2个等分整行（flex 自动均分） */
+/* 对称按钮网格 v1.6.5：等宽等高；余1个拉长占满整行，余2个等分整行（flex 自动均分） */
 .btnrow,.grid{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch}
 .btnrow .btn,.grid .btn{flex:1 1 21%;min-height:48px;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.25}
 .btnrow label{flex:1 1 21%;display:flex;flex-direction:column;gap:4px;justify-content:center}
@@ -47,7 +47,7 @@ select,input[type=text],input[type=password],input[type=number]{width:100%}.row>
 </head>
 <body>
 <div id="app">
-<h1>🧰 晓寒工具箱 <small style="font-size:13px;color:#7dd3fc">HTML 版 v1.6.4</small></h1>
+<h1>🧰 晓寒工具箱 <small style="font-size:13px;color:#7dd3fc">HTML 版 v1.6.5</small></h1>
 <div class="sub">离线单文件 · 压缩解压/加密/分卷 · 🎵MP3播放 · 🎙录音 · 📹录视频 · 🎬MP4播放。RAR 解压请用 PC 版/安卓版，RAR 压缩受 WinRAR 版权限制（装 WinRAR 的 PC 版可调用生成，否则 ZIP/7Z 替代）；7Z/BZ2/XZ 请用 PC 版。HTML 端无法真实解码，不做假按钮。</div>
 
 <div class="card"><div id="drop">📂 把文件拖到这里（可多选批量添加）<br><small>或点「添加文件 / 打开压缩包」；也可以拖入 .001/.002 分卷后点「合并分卷」</small></div></div>
@@ -68,7 +68,7 @@ select,input[type=text],input[type=password],input[type=number]{width:100%}.row>
 <button class="btn" id="btnContact">✉️ 联系作者</button>
 </div>
 <input type="file" id="fileInput" multiple hidden>
-<input type="file" id="arcInput" hidden accept=".zip,.tar,.tar.gz,.tgz,.tar.bz2,.tbz2,.tar.xz,.txz,.gz,.xhzip,.rar,.7z,.bz2,.xz">
+<input type="file" id="arcInput" hidden accept=".zip,.iso,.tar,.tar.gz,.tgz,.tar.bz2,.tbz2,.tar.xz,.txz,.gz,.xhzip,.rar,.7z,.bz2,.xz">
 </div>
 
 <div class="card">
@@ -79,6 +79,7 @@ select,input[type=text],input[type=password],input[type=number]{width:100%}.row>
 <option value="tar">TAR（仅打包）</option>
 <option value="targz">TAR.GZ</option>
 <option value="rar">RAR（版权限制，见说明）</option>
+<option value="iso">ISO 镜像（打包不压缩，可刻录）</option>
 <option value="gz">GZ（单文件）</option>
 <option value="xhzip">加密 .xhzip（AES-GCM，非标准ZIP加密）</option>
 </select></label>
@@ -338,6 +339,133 @@ function tarList(bytes){
   if(!entries.length)throw new Error("TAR 包内没有可识别的文件（或格式损坏）。");
   return entries;
 }
+
+/* ---- ISO 镜像制作/读取（ISO9660+Joliet，不压缩数据） ---- */
+function isoWrite(files,volumeId){
+  const SEC=2048,secs=n=>Math.max(1,Math.ceil(n/SEC));
+  const root={name:"",dir:true,children:new Map(),parent:null,extent:0};
+  for(const f of files){
+    const parts=f.name.replace(/\\/g,"/").split("/").filter(x=>x&&x!=="."&&x!=="..");
+    let node=root;
+    for(const part of parts.slice(0,-1)){
+      if(!node.children.has(part)){const d={name:part,dir:true,children:new Map(),parent:node,extent:0};node.children.set(part,d)}
+      node=node.children.get(part);
+    }
+    if(f.data.length>=4294967296)throw new Error("ISO 单文件须小于 4GB："+f.name);
+    node.children.set(parts[parts.length-1],{name:parts[parts.length-1],dir:false,data:f.data,parent:node,extent:0});
+  }
+  const clean=x=>x.replace(/[^A-Za-z0-9_-]/g,"_").toUpperCase()||"_";
+  (function assign(node){const used=new Set();
+    for(const c of node.children.values()){
+      const dot=c.name.lastIndexOf(".");let stem=c.name,ext="";
+      if(dot>0&&!c.dir){stem=c.name.slice(0,dot);ext=c.name.slice(dot+1)}
+      const base=clean(stem).slice(0,8),e=clean(ext).slice(0,3);
+      let cand=base+(e?"."+e:""),i=1;
+      while(used.has(cand)){const suf="~"+i++;cand=base.slice(0,8-suf.length)+suf+(e?"."+e:"")}
+      used.add(cand);c.iso=cand;c.joliet=c.name.slice(0,64);
+      if(c.dir)assign(c);
+    }})(root);
+  const dirs=[root];for(let i=0;i<dirs.length;i++)for(const c of dirs[i].children.values())if(c.dir)dirs.push(c);
+  const fileList=[];(function collect(n){for(const c of n.children.values())c.dir?collect(c):fileList.push(c)})(root);
+  const u16be=s=>{const b=new Uint8Array(s.length*2);for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);b[i*2]=c>>8;b[i*2+1]=c&255}return b};
+  function record(extent,size,nameBytes,isDir){
+    const len=33+nameBytes.length+(nameBytes.length%2===0?1:0),r=new Uint8Array(len),v=new DataView(r.buffer);
+    r[0]=len;v.setUint32(2,extent,true);v.setUint32(6,extent,false);
+    v.setUint32(10,size,true);v.setUint32(14,size,false);
+    r.set([126,1,1,0,0,0,0],18);r[25]=isDir?2:0;
+    v.setUint16(28,1,true);v.setUint16(30,1,false);r[32]=nameBytes.length;r.set(nameBytes,33);
+    return r;
+  }
+  function dirData(node,joliet,extOf,sizeOf){
+    const recs=[record(extOf(node),sizeOf(node),new Uint8Array([0]),true),
+                record(extOf(node.parent||node),sizeOf(node.parent||node),new Uint8Array([1]),true)];
+    for(const c of node.children.values()){
+      const nb=joliet?u16be(c.joliet):enc.encode(c.iso+(c.dir?"":";1"));
+      recs.push(record(c.dir?extOf(c):c.extent,c.dir?sizeOf(c):c.data.length,nb,c.dir));
+    }
+    const parts=[];let pos=0;
+    for(const r of recs){if(pos%SEC+r.length>SEC){parts.push(new Uint8Array(SEC-pos%SEC));pos+=SEC-pos%SEC}parts.push(r);pos+=r.length}
+    if(pos%SEC)parts.push(new Uint8Array(SEC-pos%SEC));
+    return concatBytes(parts);
+  }
+  const dSize=new Map(),jSize=new Map(),jExt=new Map();
+  dirs.forEach(d=>{d.extent=1;jExt.set(d,1)});
+  dirs.forEach(d=>{dSize.set(d,dirData(d,false,x=>1,x=>0).length);jSize.set(d,dirData(d,true,x=>1,x=>0).length)});
+  function pathTable(joliet,big){
+    const parts=[],idx=new Map(dirs.map((d,i)=>[d,i+1]));
+    for(const d of dirs){
+      const name=d.parent===null?new Uint8Array([0]):(joliet?u16be(d.joliet):enc.encode(d.iso));
+      const h=new Uint8Array(8+name.length+(name.length%2?1:0)),v=new DataView(h.buffer);
+      h[0]=name.length;v.setUint32(2,joliet?jExt.get(d):d.extent,!big);v.setUint16(6,d.parent?idx.get(d.parent):1,!big);
+      h.set(name,8);parts.push(h);
+    }
+    return concatBytes(parts);
+  }
+  const ptSize=pathTable(false,false).length,jptSize=pathTable(true,false).length;
+  let cur=19;const ptL=cur;cur+=secs(ptSize);const ptM=cur;cur+=secs(ptSize);
+  const jptL=cur;cur+=secs(jptSize);const jptM=cur;cur+=secs(jptSize);
+  dirs.forEach(d=>{d.extent=cur;cur+=secs(dSize.get(d))});
+  dirs.forEach(d=>{jExt.set(d,cur);cur+=secs(jSize.get(d))});
+  fileList.forEach(f=>{f.extent=cur;if(f.data.length)cur+=secs(f.data.length)});
+  const total=cur;
+  function descriptor(kind,vol,ptSz,pL,pM,rootExt,rootSize,joliet){
+    const d=new Uint8Array(SEC),v=new DataView(d.buffer);
+    d[0]=kind;d.set(enc.encode("CD001"),1);d[6]=1;
+    d.set(joliet?u16be(vol.slice(0,16)):enc.encode(clean(vol).slice(0,32)),40);
+    v.setUint32(80,total,true);v.setUint32(84,total,false);
+    if(joliet)d.set(enc.encode("%/@"),88);
+    v.setUint16(120,1,true);v.setUint16(122,1,false);v.setUint16(124,1,true);v.setUint16(126,1,false);
+    v.setUint16(128,SEC,true);v.setUint16(130,SEC,false);
+    v.setUint32(132,ptSz,true);v.setUint32(136,ptSz,false);
+    v.setUint32(140,pL,true);v.setUint32(148,pM,false);
+    d.set(record(rootExt,rootSize,new Uint8Array([0]),true),156);
+    return d;
+  }
+  const padSec=b=>{const p=secs(b.length)*SEC-b.length;return p?concatBytes([b,new Uint8Array(p)]):b};
+  const parts=[new Uint8Array(SEC*16),
+    descriptor(1,volumeId||"XIAOHAN",ptSize,ptL,ptM,root.extent,dSize.get(root),false),
+    descriptor(2,volumeId||"XIAOHAN",jptSize,jptL,jptM,jExt.get(root),jSize.get(root),true)];
+  const term=new Uint8Array(SEC);term[0]=255;term.set(enc.encode("CD001"),1);term[6]=1;parts.push(term);
+  parts.push(padSec(pathTable(false,false)),padSec(pathTable(false,true)),padSec(pathTable(true,false)),padSec(pathTable(true,true)));
+  dirs.forEach(d=>parts.push(dirData(d,false,x=>x.extent,x=>dSize.get(x))));
+  dirs.forEach(d=>parts.push(dirData(d,true,x=>jExt.get(x),x=>jSize.get(x))));
+  fileList.forEach(f=>{if(f.data.length)parts.push(padSec(f.data))});
+  return concatBytes(parts);
+}
+function isoList(bytes){
+  const SEC=2048;
+  if(bytes.length<19*SEC)throw new Error("不是有效的 ISO 镜像（文件太小）。");
+  let found=null;
+  for(let sec=16;sec<32;sec++){
+    const off=sec*SEC;
+    if(dec.decode(bytes.subarray(off+1,off+6))!=="CD001")break;
+    const kind=bytes[off];if(kind===255)break;
+    const v=new DataView(bytes.buffer,bytes.byteOffset+off+156);
+    const rec={extent:v.getUint32(2,true),size:v.getUint32(10,true)};
+    if(kind===2&&bytes[off+88]===0x25&&bytes[off+89]===0x2f){found={...rec,joliet:true};break}
+    if(kind===1)found={...rec,joliet:false};
+  }
+  if(!found)throw new Error("不是有效的 ISO 镜像（找不到 ISO9660 卷描述符）。");
+  const entries=[];
+  (function walk(extent,size,prefix){
+    let off=extent*SEC;const end=off+size;
+    while(off<end){
+      const len=bytes[off];
+      if(len===0){off=(Math.floor(off/SEC)+1)*SEC;continue}
+      const v=new DataView(bytes.buffer,bytes.byteOffset+off);
+      const eExt=v.getUint32(2,true),eSize=v.getUint32(10,true),isDir=!!(bytes[off+25]&2),nl=bytes[off+32];
+      const raw=bytes.subarray(off+33,off+33+nl);off+=len;
+      if(nl===1&&(raw[0]===0||raw[0]===1))continue;
+      let name;
+      if(found.joliet){name="";for(let i=0;i+1<raw.length;i+=2)name+=String.fromCharCode((raw[i]<<8)|raw[i+1])}
+      else name=dec.decode(raw).split(";")[0];
+      const rel=prefix+name;
+      if(isDir)walk(eExt,eSize,rel+"/");
+      else entries.push({name:rel,size:eSize,compSize:eSize,method:"ISO",dataOff:eExt*SEC});
+    }
+  })(found.extent,found.size,"");
+  return entries;
+}
 /* ---- .xhzip 加密容器：PBKDF2 + AES-GCM（诚实标注：非标准 ZIP 加密） ---- */
 async function xhzipEncrypt(zipBytes,password){
   const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
@@ -364,7 +492,7 @@ function splitBytes(bytes,chunkSize){
 function escapeHtml(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
 function copyPathsText(paths){return paths.join("\n")}  /* 复制路径：完整（相对）路径，多选每行一个 */
 function fmtSize(n){if(n<1024)return n+" B";if(n<1048576)return (n/1024).toFixed(1)+" KB";if(n<1073741824)return (n/1048576).toFixed(2)+" MB";return (n/1073741824).toFixed(2)+" GB"}
-if(typeof module!=="undefined"&&module.exports){module.exports={crc32,zipWrite,zipList,zipExtract,tarWrite,tarList,gzipBytes,gunzipBytes,splitBytes,concatBytes,zipCryptoDecrypt,xhzipEncrypt,xhzipDecrypt,escapeHtml,copyPathsText}}
+if(typeof module!=="undefined"&&module.exports){module.exports={crc32,zipWrite,zipList,zipExtract,tarWrite,tarList,isoWrite,isoList,gzipBytes,gunzipBytes,splitBytes,concatBytes,zipCryptoDecrypt,xhzipEncrypt,xhzipDecrypt,escapeHtml,copyPathsText}}
 
 /* ============ 界面层 ============ */
 if(typeof document!=="undefined"){
@@ -439,6 +567,7 @@ async function doCompress(){
     let out,name;
     if(fmt==="zip"){out=await zipWrite(files);name=base+".zip"}
     else if(fmt==="rar"){log("⚠️ 不能压缩为 RAR：RAR 压缩受 WinRAR 版权限制，浏览器版不能生成真 RAR。替代：选 ZIP 或 TAR.GZ；PC 版在本机装有 WinRAR 时可自动调用它生成 RAR。");return}
+    else if(fmt==="iso"){if(pwd){log("⚠️ ISO 镜像不支持密码加密，请改用 ZIP 或 .xhzip。");return}out=isoWrite(files,base);name=base+".iso";log("说明：ISO 是光盘镜像打包格式，不压缩数据，可刻录 DVD 或制作启动盘。")}
     else if(fmt==="tar"){out=tarWrite(files);name=base+".tar"}
     else if(fmt==="targz"){out=await gzipBytes(tarWrite(files));name=base+".tar.gz"}
     else if(fmt==="gz"){
@@ -472,6 +601,9 @@ async function openArchive(name,data){
       const raw=await gunzipBytes(data);
       arcEntries=tarList(raw).map(e=>({name:e.name,size:e.size,compSize:e.compSize,method:"TAR.GZ",
         getData:async()=>raw.subarray(e.dataOff,e.dataOff+e.size)}));
+    }else if(/\.iso$/i.test(name)){
+      arcEntries=isoList(data).map(e=>({name:e.name,size:e.size,compSize:e.compSize,method:"ISO",
+        getData:async()=>{if(e.dataOff+e.size>data.length)throw new Error("ISO 损坏："+e.name+" 超出镜像大小");return data.subarray(e.dataOff,e.dataOff+e.size)}}));
     }else if(/\.tar$/i.test(name)){
       arcEntries=tarList(data).map(e=>({name:e.name,size:e.size,compSize:e.compSize,method:"TAR",
         getData:async()=>data.subarray(e.dataOff,e.dataOff+e.size)}));
@@ -574,7 +706,7 @@ const SHARE_PLATFORMS=[
 ["百度网盘","https://pan.baidu.com"],["微云","https://www.weiyun.com"],["阿里云盘","https://www.alipan.com"],
 ["夸克网盘","https://pan.quark.cn"],["迅雷网盘","https://pan.xunlei.com"],["115网盘","https://115.com"]];
 $("btnShare").onclick=()=>{
-  const text="晓寒工具箱 HTML 版 v1.6.4：压缩解压/加密/分卷 + MP3播放/录音/录视频/MP4播放，单文件打开即用。作者韩晓寒 QQ：710013903";
+  const text="晓寒工具箱 HTML 版 v1.6.5：压缩解压/加密/分卷 + MP3播放/录音/录视频/MP4播放，单文件打开即用。作者韩晓寒 QQ：710013903";
   showModal("一键分享","<p style='color:#94a3b8;font-size:13px'>诚实说明：网页端各平台没有个人直接发布接口。点平台按钮会复制分享文案并打开该平台（微信/视频号需在微信内粘贴发送），粘贴即可发布，不做假直发。</p><div class='grid' id='shareGrid'></div>");
   const grid=$("shareGrid");
   for(const[name,url]of SHARE_PLATFORMS){
@@ -589,7 +721,7 @@ $("btnShare").onclick=()=>{
   grid.appendChild(bSys);
 };
 
-/* 手机同步管理 v1.6.4：控制页由 PC 版服务器提供（同局域网 http）。
+/* 手机同步管理 v1.6.5：控制页由 PC 版服务器提供（同局域网 http）。
    https 页面不能直连局域网 http 服务器，明说并跳转 PC 控制页。 */
 document.getElementById("btnPhoneSync").onclick=()=>showModal("📱 手机同步管理",
 `<div><p>先在电脑打开<b>晓寒工具箱 PC 版 → 手机同步管理 → 启动同步服务器</b>，
@@ -608,7 +740,7 @@ if(a)window.open(a.replace(/\/$/,'')+'/control','_blank')">打开控制页</butt
 document.getElementById("btnDisc").onclick=()=>showModal("DVD/CD 刻录与擦写",
 `<pre>HTML 版做不到刻录：浏览器不允许网页访问光驱硬件，这是平台限制，不是功能没做。
 
-刻录请用晓寒工具箱 PC 版 v1.6.4（Windows）：
+刻录请用晓寒工具箱 PC 版 v1.6.5（Windows）：
 · 检测光驱与盘片类型/容量
 · 刻录数据光盘（文件/文件夹）、刻录 ISO 镜像
 · 擦写可擦写盘（CD-RW/DVD-RW 等，快速/完全）
@@ -619,7 +751,7 @@ document.getElementById("btnDisc").onclick=()=>showModal("DVD/CD 刻录与擦写
 document.getElementById("btnUsb").onclick=()=>showModal("制作 U 盘启动盘",
 `<pre>HTML 版做不到写启动盘：浏览器不允许网页格式化/直写 U 盘，这是平台限制，不是功能没做。
 
-制作请用晓寒工具箱 PC 版 v1.6.4（Windows，管理员运行）：
+制作请用晓寒工具箱 PC 版 v1.6.5（Windows，管理员运行）：
 · 只列 U 盘，系统盘自动排除，防误选
 · 选 ISO（WinPE/Windows 系统镜像自动文件模式；Linux 镜像原始写入）
 · 格式化前二次确认，写入后校验
@@ -645,7 +777,7 @@ document.getElementById("btnSearch").onclick=()=>{
   <p style="color:#fbbf24">诚实说明：浏览器不允许网页打开本地文件夹定位文件，
   也读不到文件的绝对路径（如 D:\\资料\\合同.docx），这是平台限制。
   这里复制的是相对所选文件夹的完整路径，可在该文件夹里按路径逐级找到；
-  要一键打开路径（打开文件夹并选中文件）、全盘/选盘符搜索，请用 PC 版 v1.6.4。</p>
+  要一键打开路径（打开文件夹并选中文件）、全盘/选盘符搜索，请用 PC 版 v1.6.5。</p>
   <div class="row"><input type="text" id="qsKw" placeholder="关键词（文件名或文档内容）">
   <input type="text" id="qsExt" placeholder="格式如 docx,pdf（可空）"></div>
   <div class="row" style="margin-top:8px">
@@ -710,7 +842,7 @@ document.getElementById("btnSearch").onclick=()=>{
   };
 };
 
-/* ============ 影音 v1.6.4：MP3播放/录音/录视频/MP4播放（浏览器原生真功能） ============ */
+/* ============ 影音 v1.6.5：MP3播放/录音/录视频/MP4播放（浏览器原生真功能） ============ */
 function fmtClock(sec){sec=Math.max(0,Math.floor(sec||0));return String(Math.floor(sec/60)).padStart(2,"0")+":"+String(sec%60).padStart(2,"0")}
 function makePlaylist(el,listEl,nowEl,modeEl){
   const pl={items:[],index:-1,
@@ -966,7 +1098,7 @@ $("fcHintInput").onchange=async e=>{
 
 /* 帮助中心（含更新内容说明、快捷键表） */
 function showHelp(){
-  showModal("帮助中心 · 晓寒工具箱 HTML 版 v1.6.4",`<pre>【更新内容说明 v1.6.4】RAR 支持：PC 解压含分卷/加密，压缩受 WinRAR 版权限制（装 WinRAR 可调用生成，否则 ZIP/7Z 替代），安卓可解 RAR，HTML 明说不能解 RAR 请用 PC/安卓版。按钮布局美化：按钮对称等宽等高网格排列，多出1个时拉长居中占满整行（与整排总宽一致的大按钮），多出2个时两按钮等分整行，手机端每行2个同规则。【v1.6.1】文件夹加密加密码提示：加密时可设提示（只写一部分/线索，不要写完整密码），解密时点「💡 提示」显示，忘密码靠提示回忆、无后门。【v1.6.0】新增手机同步管理：PC/HTML 控制页配对连接安卓/苹果受控端，管理授权文件、看屏幕（安卓可同步操作，iOS 仅查看+沙盒文件），手机端含压缩/解压缩。v1.5.0 新增影音：🎵MP3/音频播放（播放列表/顺序/单曲循环/随机/倍速）、🎙麦克风录音（浏览器真实格式保存下载，无MP3编码器明说）、📹摄像头+麦克风录视频（MP4/WebM如实标注）、🎬MP4播放（播放列表/全屏/画中画/倍速/进度）。点工具栏「影音播放/录制」。新增文件夹加密 .xhfolder（设密码加密/解密还原，⚠️忘记密码无法恢复，与 PC 版互通）。
+  showModal("帮助中心 · 晓寒工具箱 HTML 版 v1.6.5",`<pre>【更新内容说明 v1.6.5】RAR 支持：PC 解压含分卷/加密，压缩受 WinRAR 版权限制（装 WinRAR 可调用生成，否则 ZIP/7Z 替代），安卓可解 RAR，HTML 明说不能解 RAR 请用 PC/安卓版。按钮布局美化：按钮对称等宽等高网格排列，多出1个时拉长居中占满整行（与整排总宽一致的大按钮），多出2个时两按钮等分整行，手机端每行2个同规则。【v1.6.1】文件夹加密加密码提示：加密时可设提示（只写一部分/线索，不要写完整密码），解密时点「💡 提示」显示，忘密码靠提示回忆、无后门。【v1.6.0】新增手机同步管理：PC/HTML 控制页配对连接安卓/苹果受控端，管理授权文件、看屏幕（安卓可同步操作，iOS 仅查看+沙盒文件），手机端含压缩/解压缩。v1.5.0 新增影音：🎵MP3/音频播放（播放列表/顺序/单曲循环/随机/倍速）、🎙麦克风录音（浏览器真实格式保存下载，无MP3编码器明说）、📹摄像头+麦克风录视频（MP4/WebM如实标注）、🎬MP4播放（播放列表/全屏/画中画/倍速/进度）。点工具栏「影音播放/录制」。新增文件夹加密 .xhfolder（设密码加密/解密还原，⚠️忘记密码无法恢复，与 PC 版互通）。
 【v1.4.0】软件改名：晓寒压缩→晓寒工具箱。
 【v1.3.1】快速搜索按 Han 修正——只是定位文件路径：可选文件夹范围（可多次添加文件夹）、结果突出完整相对路径、可复制路径（浏览器不能打开本地文件夹定位，页面明说，一键打开路径请用 PC 版）；
 【v1.3.0】新增快速搜索（选文件夹按文件名/格式/文档内容搜，全盘索引在 PC 版）；v1.2.0 新增 U盘启动盘入口（HTML 版说明浏览器限制，引导 PC 版真制作）；v1.1.0 新增 DVD刻录/擦写入口；
@@ -990,9 +1122,9 @@ F1 帮助　Esc 关闭弹窗　Ctrl+E 解压选中压缩包</pre>`);
 $("btnHelp").onclick=showHelp;
 /* 联系作者 + 开发者文档隐藏入口（三击右键 / 双指三击） */
 const DEV_DOC=`晓寒工具箱 开发者文档
-版本：HTML 版 v1.6.4（七端之一，2026-12-25 首版）
+版本：HTML 版 v1.6.5（七端之一，2026-12-25 首版）
 开发进度：
-· v1.6.4 按钮对称布局（余1整行大按钮/余2等分整行）；v1.6.1 文件夹加密密码提示；v1.5.0 影音：MP3播放列表/录音/录视频/MP4播放（全屏/倍速/进度）；v1.4.0 改名晓寒工具箱（原晓寒压缩）；v1.3.1 快速搜索定位路径修正（选文件夹范围/完整相对路径/复制路径，浏览器不能打开本地文件夹定位明说，PC 版 explorer /select 打开路径+范围自定义保存）；v1.3.0 快速搜索（选文件夹搜名/格式/内容，PC 版全盘索引）；v1.2.0 U盘启动盘入口（PC 版真制作：防系统盘/WinPE文件模式/DD原始写入/校验）；v1.1.0 DVD刻录/擦写入口。
+· v1.6.5 按钮对称布局（余1整行大按钮/余2等分整行）；v1.6.1 文件夹加密密码提示；v1.5.0 影音：MP3播放列表/录音/录视频/MP4播放（全屏/倍速/进度）；v1.4.0 改名晓寒工具箱（原晓寒压缩）；v1.3.1 快速搜索定位路径修正（选文件夹范围/完整相对路径/复制路径，浏览器不能打开本地文件夹定位明说，PC 版 explorer /select 打开路径+范围自定义保存）；v1.3.0 快速搜索（选文件夹搜名/格式/内容，PC 版全盘索引）；v1.2.0 U盘启动盘入口（PC 版真制作：防系统盘/WinPE文件模式/DD原始写入/校验）；v1.1.0 DVD刻录/擦写入口。
 · v1.0.0 ZIP(STORE/DEFLATE/ZipCrypto解压)/TAR/TAR.GZ/GZ 手写离线实现；.xhzip AES-GCM 加密容器；
   包内浏览预览、批量/拖拽、分卷切分合并、快捷键、一键分享13平台、扫码、手机端优化、水晶玻璃按钮。
 · 已知限制：RAR/7Z/BZ2/XZ 与 AES 加密 ZIP 需 PC 版；DEFLATE 依赖浏览器 CompressionStream，
